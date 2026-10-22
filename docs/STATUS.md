@@ -3,18 +3,18 @@
 Single source of truth. Tick a task and commit in the same step.
 
 - Current milestone: 0
-- Next action: pin dependencies with uv and write pyproject.toml
+- Next action: layer 02 prompts (versioned files, sandboxed Jinja2, layered composition)
 
 ## Milestone 0: Scaffold, layers 01 and 02
 - [x] git init, repo directory layout
 - [x] Postgres + pgvector install probe (result: Postgres 16 present, pgvector NOT installable; see DECISIONS.md)
 - [x] docs/PLAN.md
-- [ ] pyproject.toml with exact pins, lock file, .gitignore, .env.example
-- [ ] Makefile (check, lint, type, test, eval) and GitHub Actions workflow (UNVERIFIED)
-- [ ] Typed settings (config) validated at startup
-- [ ] LLMClient interface, normalized types, FakeLLMProvider
-- [ ] LiteLLM adapter (live, UNVERIFIED) after reading installed source
-- [ ] Adapter contract-test harness (LLM contract tests on fake)
+- [x] pyproject.toml with exact pins, lock file, .gitignore, .env.example
+- [x] Makefile (check, lint, type, test, eval) and GitHub Actions workflow (UNVERIFIED)
+- [x] Typed settings (config) validated at startup
+- [x] LLMClient interface, normalized types, FakeLLMProvider
+- [x] LiteLLM adapter (live, UNVERIFIED) after reading installed source
+- [x] Adapter contract-test harness (LLM contract tests on fake)
 - [ ] Layer 02: versioned prompts, sandboxed Jinja2, layered composition, hardening block, hash recording
 - [ ] Prompt snapshot tests and user-text-cannot-alter-system-layer test
 - [ ] Non-streaming chat endpoint (FastAPI) through the fake provider

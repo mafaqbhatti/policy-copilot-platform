@@ -1,0 +1,71 @@
+"""Typed settings, validated at startup (fail fast on bad config)."""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic import Field, model_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+Tier = Literal["fast", "standard", "strong"]
+
+
+class ConfigError(ValueError):
+    """Raised when configuration is invalid; the app must not start."""
+
+
+def _is_placeholder(value: str) -> bool:
+    return value.startswith("<") and value.endswith(">")
+
+
+class Settings(BaseSettings):
+    """Platform settings. Every value comes from env (AIPLATFORM_*) or a .env file."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="AIPLATFORM_", env_file=".env", extra="ignore", frozen=True
+    )
+
+    env: Literal["dev", "test", "prod"] = "dev"
+    db_url: str = "sqlite:///./data/aiplatform.sqlite3"
+
+    llm_provider: Literal["fake", "litellm"] = "fake"
+    model_fast: str = "fake-fast"
+    model_standard: str = "fake-standard"
+    model_strong: str = "fake-strong"
+    embedding_model: str = "fake-embedding"
+    price_table_path: Path | None = None
+    llm_timeout_s: float = Field(default=30.0, gt=0)
+
+    prompts_dir: Path = Path("prompts")
+    default_prompt_id: str = "assistant.task"
+    tenant_prompt_dir: Path | None = None
+
+    max_input_chars: int = Field(default=8000, gt=0)
+
+    def model_for_tier(self, tier: Tier) -> str:
+        return {
+            "fast": self.model_fast,
+            "standard": self.model_standard,
+            "strong": self.model_strong,
+        }[tier]
+
+    @model_validator(mode="after")
+    def _validate(self) -> Settings:
+        if self.llm_provider != "fake":
+            for name in ("model_fast", "model_standard", "model_strong", "embedding_model"):
+                value: str = getattr(self, name)
+                if not value or _is_placeholder(value):
+                    raise ConfigError(
+                        f"{name} must be set to a real model id when llm_provider="
+                        f"{self.llm_provider!r} (got {value!r})"
+                    )
+        if self.env == "prod" and self.llm_provider == "fake":
+            raise ConfigError("llm_provider='fake' is not allowed when env='prod'")
+        return self
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    return Settings()
