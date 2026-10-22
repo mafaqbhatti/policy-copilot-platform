@@ -1,0 +1,91 @@
+# STATUS
+
+Single source of truth. Tick a task and commit in the same step.
+
+- Current milestone: 0
+- Next action: pin dependencies with uv and write pyproject.toml
+
+## Milestone 0: Scaffold, layers 01 and 02
+- [x] git init, repo directory layout
+- [x] Postgres + pgvector install probe (result: Postgres 16 present, pgvector NOT installable; see DECISIONS.md)
+- [x] docs/PLAN.md
+- [ ] pyproject.toml with exact pins, lock file, .gitignore, .env.example
+- [ ] Makefile (check, lint, type, test, eval) and GitHub Actions workflow (UNVERIFIED)
+- [ ] Typed settings (config) validated at startup
+- [ ] LLMClient interface, normalized types, FakeLLMProvider
+- [ ] LiteLLM adapter (live, UNVERIFIED) after reading installed source
+- [ ] Adapter contract-test harness (LLM contract tests on fake)
+- [ ] Layer 02: versioned prompts, sandboxed Jinja2, layered composition, hardening block, hash recording
+- [ ] Prompt snapshot tests and user-text-cannot-alter-system-layer test
+- [ ] Non-streaming chat endpoint (FastAPI) through the fake provider
+- [ ] docs skeleton: DECISIONS, VERIFICATION, OPEN_QUESTIONS, THREAT_MODEL, RUNBOOK
+- [ ] scripts/make_zip.sh and scripts/verify_zip.sh
+- [ ] make check passes; milestone commit; WIP copy
+
+## Milestone 1: Streaming and basic observability
+- [ ] SSE endpoint with typed events, heartbeats
+- [ ] Cancellation on disconnect, backpressure, persist final message
+- [ ] Output guardrail modes: buffered and sliding_window with retract
+- [ ] OTel spans (in-memory exporter), structured JSON logs with redaction
+- [ ] Usage and cost accounting from config price table
+- [ ] Langfuse adapter (UNVERIFIED)
+- [ ] Minimal static chat page
+- [ ] Tests: disconnect, mid-stream failure, retract flow, event ordering
+- [ ] make check; milestone commit; WIP copy
+
+## Milestone 2: Knowledge (RAG) and eval harness v1
+- [ ] Repository interface, SQLite adapter, Postgres adapter (UNVERIFIED unless runnable)
+- [ ] Ingestion: connector, parsers, chunker, idempotent re-ingest, deletion propagation, job status
+- [ ] Hybrid retrieval with RRF, ACL inside the query, threshold, reranker interface
+- [ ] Answering with numbered citations and "I don't know" path
+- [ ] Sample corpus and RAG eval dataset (>= 40 questions)
+- [ ] Eval runner v1: recall@k, correctness
+- [ ] ACL leak security test on every runnable adapter
+- [ ] make check; milestone commit; WIP copy
+
+## Milestone 3: Context and tools
+- [ ] Short-term memory: token-budget trimming, rolling summaries
+- [ ] Long-term memory: scoped facts, provenance, list/edit/hard-delete, retention
+- [ ] Tickets MCP server (read tools first), tested over stdio
+- [ ] Tool registry, manifests, schema validation, timeouts, output limits, unregistered-tool rejection
+- [ ] Memory isolation, tool contract, schema-violation tests
+- [ ] make check; milestone commit; WIP copy
+
+## Milestone 4: Identity and control
+- [ ] JWT/OIDC validation (JWKS cache, rotation, alg allowlist), claim-to-role mapping
+- [ ] PolicyEngine (deny by default, YAML), rate limits and quotas
+- [ ] Write and destructive tickets tools enabled
+- [ ] Agent loop state machine, persisted runs and steps
+- [ ] Approval gate: arguments hash, expiry, reminders, audit, resume
+- [ ] Permission matrix, token rejection, approval lifecycle, restart-resume tests
+- [ ] make check; milestone commit; WIP copy
+
+## Milestone 5: Safety and routing
+- [ ] Input guardrails (PII, injection heuristics, classifier interface, banned topics, length)
+- [ ] Output guardrails (leakage, citations, schema) and tool-argument guardrails
+- [ ] safety.jsonl attack corpus and benign set; block rate and false-positive rate
+- [ ] Exact cache, optional semantic cache (off by default)
+- [ ] Router v1, decisions logged
+- [ ] Cache isolation and router determinism tests
+- [ ] make check; milestone commit; WIP copy
+
+## Milestone 6: Resilience and evals
+- [ ] Retry/backoff/jitter, Retry-After, circuit breaker, fallback chain
+- [ ] Degraded modes, no splicing after first token
+- [ ] Fault-injection tests via FakeLLMProvider
+- [ ] Prometheus metrics, audit log, Grafana dashboard JSON (UNVERIFIED)
+- [ ] Eval datasets (tools, safety, permission leakage), thresholds.yaml, baselines, CI gate
+- [ ] Regression gate demonstrably fails on a deliberately broken prompt
+- [ ] make check; milestone commit; WIP copy
+
+## Milestone 7: Hardening and final delivery
+- [ ] Admin API, budget caps, retention/delete-user-data, health/readiness, graceful shutdown
+- [ ] Threat-model tests for each item in THREAT_MODEL.md
+- [ ] Load test on dev adapters (real numbers, labeled as non-production)
+- [ ] README with quickstart, runbook, demo script, LICENSE, CONTRIBUTING
+- [ ] Dockerfile, docker-compose.yml, Keycloak realm (UNVERIFIED)
+- [ ] Final ruff, mypy, pytest; build zip; verify zip in fresh venv
+- [ ] present_files once; final report
+
+## Known gaps
+- pgvector cannot be installed in the sandbox; Postgres + pgvector adapter is UNVERIFIED (see OPEN_QUESTIONS.md).
