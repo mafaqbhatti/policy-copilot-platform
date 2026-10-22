@@ -1,0 +1,31 @@
+.PHONY: install lint type test check eval run zip verify-zip
+
+VENV ?= .venv
+BIN := $(VENV)/bin
+
+install:
+	uv sync --frozen
+
+lint:
+	$(BIN)/ruff check src tests mcp_servers evals
+	$(BIN)/ruff format --check src tests mcp_servers evals
+
+type:
+	$(BIN)/mypy
+
+test:
+	$(BIN)/pytest -q
+
+check: lint type test
+
+eval:
+	$(BIN)/python -m evals.runner.cli --provider fake
+
+run:
+	$(BIN)/uvicorn aiplatform.api.app:create_app --factory --host 127.0.0.1 --port 8000
+
+zip:
+	bash scripts/make_zip.sh
+
+verify-zip:
+	bash scripts/verify_zip.sh
