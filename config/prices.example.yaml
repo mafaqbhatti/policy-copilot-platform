@@ -1,0 +1,9 @@
+# Price table for cost ESTIMATES (USD per 1M tokens). Fill in from your provider's current
+# price list; nothing here is a real price. Keys are the model ids you configure.
+prices:
+  fake-standard:
+    input_per_mtok: 0.0
+    output_per_mtok: 0.0
+  # <your-standard-model-id>:
+  #   input_per_mtok: <fill in>
+  #   output_per_mtok: <fill in>

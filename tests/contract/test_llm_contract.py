@@ -13,8 +13,8 @@ import pytest
 from aiplatform.gateway import (
     ChatParams,
     FakeLLMProvider,
-    LLMClient,
     LLMChunk,
+    LLMClient,
     Message,
 )
 

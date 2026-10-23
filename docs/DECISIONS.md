@@ -16,3 +16,18 @@ Format: what, why, alternatives.
 - What: use /usr/bin/python3.12 for the project venv (system default is 3.13).
 - Why: spec requires Python 3.12.
 - Alternatives: uv-managed Python download.
+
+## D-004 Dev-only header authentication until Milestone 4
+- What: Milestone 0 authenticates with X-Tenant-Id / X-User-Id / X-Roles headers (`DevHeaderAuthenticator`). When env=prod the app uses `RejectAllAuthenticator` (401 for everything) until the OIDC authenticator lands.
+- Why: the request context (tenant, user, roles, trace id) must exist from day one, but JWT validation is layer 07. Failing closed in prod avoids shipping a trust-the-header path.
+- Alternatives: build JWT validation first (reorders milestones); no auth at all (violates tenant-from-day-one).
+
+## D-005 Untrusted context goes in a separate user-role message
+- What: retrieved text, memory and tool output are wrapped in `<untrusted_context>` delimiters (look-alikes neutralized) and sent as non-system messages; the system layer holds only platform policy, tenant config and the task prompt.
+- Why: spec says user input is never concatenated into the system layer; keeping untrusted data out of it also stops it from inheriting system authority.
+- Alternatives: a second system message (gives data system-level authority in some providers).
+
+## D-006 Pydantic ValidationError for bad settings
+- What: invalid settings raise pydantic `ValidationError` (a `ValueError`) from the validator; `ConfigError` is used for checks outside pydantic (e.g. missing price table file).
+- Why: simplest fail-fast path; app creation never succeeds with bad config.
+- Alternatives: wrap every error in ConfigError.

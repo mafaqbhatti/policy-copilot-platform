@@ -190,7 +190,11 @@ class FakeLLMProvider:
         sent = 0
         try:
             for piece in pieces:
-                if step.fail and step.fail_after_chunks is not None and sent >= step.fail_after_chunks:
+                if (
+                    step.fail
+                    and step.fail_after_chunks is not None
+                    and sent >= step.fail_after_chunks
+                ):
                     raise LLMStreamInterrupted(
                         "fake stream cut mid-flight", provider=self.name, model=model
                     )

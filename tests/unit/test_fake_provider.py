@@ -53,7 +53,9 @@ async def test_retry_after_is_carried() -> None:
 
 
 async def test_stream_cut_mid_flight() -> None:
-    fake = FakeLLMProvider([FakeStep(chunks=["a ", "b ", "c "], fail="server_error", fail_after_chunks=2)])
+    fake = FakeLLMProvider(
+        [FakeStep(chunks=["a ", "b ", "c "], fail="server_error", fail_after_chunks=2)]
+    )
     stream = await fake.chat(USER, stream=True, params=P)
     seen: list[str] = []
     with pytest.raises(LLMStreamInterrupted):
@@ -69,8 +71,12 @@ async def test_delay_exceeding_timeout_raises() -> None:
 
 
 async def test_cost_estimate_uses_config_prices() -> None:
-    table = PriceTable(prices={"fake-standard": ModelPrice(input_per_mtok=1.0, output_per_mtok=2.0)})
-    fake = FakeLLMProvider([FakeStep(text="x", prompt_tokens=1000, completion_tokens=500)], price_table=table)
+    table = PriceTable(
+        prices={"fake-standard": ModelPrice(input_per_mtok=1.0, output_per_mtok=2.0)}
+    )
+    fake = FakeLLMProvider(
+        [FakeStep(text="x", prompt_tokens=1000, completion_tokens=500)], price_table=table
+    )
     resp = await fake.chat(USER, params=P)
     assert resp.cost_estimate_usd == pytest.approx((1000 * 1.0 + 500 * 2.0) / 1_000_000)
 
