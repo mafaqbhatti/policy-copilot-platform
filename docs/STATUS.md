@@ -2,8 +2,8 @@
 
 Single source of truth. Tick a task and commit in the same step.
 
-- Current milestone: 0
-- Next action: layer 02 prompts (versioned files, sandboxed Jinja2, layered composition)
+- Current milestone: 1
+- Next action: Milestone 1: SSE event types and streaming turn runner
 
 ## Milestone 0: Scaffold, layers 01 and 02
 - [x] git init, repo directory layout
@@ -15,12 +15,12 @@ Single source of truth. Tick a task and commit in the same step.
 - [x] LLMClient interface, normalized types, FakeLLMProvider
 - [x] LiteLLM adapter (live, UNVERIFIED) after reading installed source
 - [x] Adapter contract-test harness (LLM contract tests on fake)
-- [ ] Layer 02: versioned prompts, sandboxed Jinja2, layered composition, hardening block, hash recording
-- [ ] Prompt snapshot tests and user-text-cannot-alter-system-layer test
-- [ ] Non-streaming chat endpoint (FastAPI) through the fake provider
-- [ ] docs skeleton: DECISIONS, VERIFICATION, OPEN_QUESTIONS, THREAT_MODEL, RUNBOOK
-- [ ] scripts/make_zip.sh and scripts/verify_zip.sh
-- [ ] make check passes; milestone commit; WIP copy
+- [x] Layer 02: versioned prompts, sandboxed Jinja2, layered composition, hardening block, hash recording
+- [x] Prompt snapshot tests and user-text-cannot-alter-system-layer test
+- [x] Non-streaming chat endpoint (FastAPI) through the fake provider
+- [x] docs skeleton: DECISIONS, VERIFICATION, OPEN_QUESTIONS, THREAT_MODEL, RUNBOOK
+- [x] scripts/make_zip.sh and scripts/verify_zip.sh
+- [x] make check passes; milestone commit; WIP copy
 
 ## Milestone 1: Streaming and basic observability
 - [ ] SSE endpoint with typed events, heartbeats

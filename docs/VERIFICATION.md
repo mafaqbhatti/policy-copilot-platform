@@ -13,4 +13,15 @@ VERIFIED = run in the sandbox, with command and real result recorded. UNVERIFIED
 | LiteLLM API surface | VERIFIED (read) | `python -c "import litellm,inspect; print(inspect.signature(litellm.acompletion))"` | acompletion(model, messages, tools, stream, timeout, ...) and aembedding exist in litellm 1.112.2 |
 
 ## Deliverables
-(filled as milestones complete)
+| Deliverable | Status | Command | Result |
+|---|---|---|---|
+| Layer 01 gateway: types, LLMClient, FakeLLMProvider, price table | VERIFIED | `make check` | 41 passed, 4 deselected (live) |
+| Layer 01 LLM contract suite on fake adapter | VERIFIED | `pytest tests/contract -q` | passes on fake |
+| LiteLLM adapter (src/aiplatform/gateway/litellm_adapter.py) | UNVERIFIED | `pytest -m live tests/contract` | needs API keys; never run. Only signatures and exception classes were inspected. `# VERIFY:` on Retry-After header location |
+| Layer 02 prompts: loader, sandboxed Jinja2, composer, snapshot, isolation tests | VERIFIED | `pytest tests/unit/test_prompts.py -q` | 15 passed |
+| Non-streaming chat endpoint (fake provider) | VERIFIED | `uvicorn aiplatform.api.app:create_app --factory` then `curl -X POST /v1/chat` | HTTP 200, `"message":"FAKE: hello platform"`, prompt ids/versions/hash returned |
+| Settings fail-fast | VERIFIED | `pytest tests/integration/test_chat_api.py -q` | bad prod/litellm configs raise ValidationError |
+| scripts/make_zip.sh | VERIFIED | `bash scripts/make_zip.sh <scratch>/test.zip` | built 292K, no .venv/.env/pycache |
+| scripts/verify_zip.sh | VERIFIED | `bash scripts/verify_zip.sh <scratch>/test.zip` | fresh venv, ruff, mypy, pytest all passed (41 passed) |
+| GitHub Actions workflow | UNVERIFIED | n/a | cannot run in sandbox |
+| Postgres + pgvector contract tests | UNVERIFIED | see probe table | pgvector not installable |
