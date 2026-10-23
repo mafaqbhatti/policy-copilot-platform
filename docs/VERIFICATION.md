@@ -25,3 +25,10 @@ VERIFIED = run in the sandbox, with command and real result recorded. UNVERIFIED
 | scripts/verify_zip.sh | VERIFIED | `bash scripts/verify_zip.sh <scratch>/test.zip` | fresh venv, ruff, mypy, pytest all passed (41 passed) |
 | GitHub Actions workflow | UNVERIFIED | n/a | cannot run in sandbox |
 | Postgres + pgvector contract tests | UNVERIFIED | see probe table | pgvector not installable |
+| Layer 04 streaming: typed events, ordering, heartbeats, backpressure, retract (sliding_window + buffered), mid-stream failure, cancellation | VERIFIED | `pytest tests/unit/test_streaming.py tests/integration/test_stream_api.py -q` | 19 + 5 tests pass, incl. real uvicorn HTTP disconnect cancelling upstream and persisting a `cancelled` partial run |
+| SSE endpoint on a real server | VERIFIED | `uvicorn aiplatform.api.app:create_app --factory --port 8124` + `curl -N -X POST /v1/chat/stream` | 4 `token` events then `done` (status completed, usage present); `GET /` serves the chat page |
+| Structured JSON logs + redaction, OTel spans (in-memory exporter) | VERIFIED | `pytest tests/unit/test_observability.py tests/unit/test_generations.py -q` | secrets/PII redacted; unknown log fields dropped; `chat.turn` and `llm.stream` spans with prompt hash, TTFT, state |
+| Usage and cost accounting (estimate from config price table) | VERIFIED | `pytest tests/unit/test_streaming.py -q` | per-tenant totals; cost = tokens x configured price |
+| Langfuse adapter (src/aiplatform/observability/langfuse_adapter.py) | UNVERIFIED | `pytest tests/unit/test_generations.py -q` | mapping tested against a stub client only; langfuse 5.3.0 signatures read; never sent to a Langfuse server. `# VERIFY:` on usage/cost key names |
+| Minimal chat page (src/aiplatform/api/static/index.html) | UNVERIFIED (partly) | served by the real server (see above) | HTML served; the in-browser JS was not executed in the sandbox |
+| Full suite after Milestone 1 | VERIFIED | `make check` | ruff clean, mypy strict clean (43 files), 79 passed, 4 deselected (live) |

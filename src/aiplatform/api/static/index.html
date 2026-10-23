@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>aiplatform chat</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #1b1b1f; }
+  #log { border: 1px solid #ccd; border-radius: 8px; padding: 1rem; min-height: 240px; white-space: pre-wrap; background: #fafafc; }
+  .msg { margin: 0 0 .9rem; }
+  .role { font-weight: 600; font-size: 12px; text-transform: uppercase; color: #556; }
+  .note { color: #8a5a00; font-size: 13px; }
+  .err { color: #a30000; font-size: 13px; }
+  form { display: flex; gap: .5rem; margin-top: 1rem; }
+  textarea { flex: 1; font: inherit; padding: .5rem; border-radius: 6px; border: 1px solid #aab; }
+  button { font: inherit; padding: .5rem 1rem; border-radius: 6px; border: 0; background: #2d4ed8; color: #fff; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  fieldset { border: 1px solid #ccd; border-radius: 8px; margin-bottom: 1rem; }
+  label { margin-right: 1rem; font-size: 13px; }
+  input { font: inherit; padding: .2rem .4rem; }
+</style>
+</head>
+<body>
+<h1>aiplatform chat</h1>
+<p class="note">Dev page. Identity headers are only accepted when the server runs with a non-prod environment.</p>
+<fieldset>
+  <legend>Dev identity</legend>
+  <label>Tenant <input id="tenant" value="acme" size="10"></label>
+  <label>User <input id="user" value="alice" size="10"></label>
+  <label>Roles <input id="roles" value="employee" size="14"></label>
+</fieldset>
+<div id="log" aria-live="polite"></div>
+<form id="form">
+  <textarea id="input" rows="2" placeholder="Ask an HR or IT policy question" required></textarea>
+  <button id="send" type="submit">Send</button>
+  <button id="stop" type="button" disabled>Stop</button>
+</form>
+<script>
+const logEl = document.getElementById('log');
+const form = document.getElementById('form');
+const input = document.getElementById('input');
+const send = document.getElementById('send');
+const stop = document.getElementById('stop');
+let controller = null;
+
+function addMessage(role, text) {
+  const wrap = document.createElement('div'); wrap.className = 'msg';
+  const r = document.createElement('div'); r.className = 'role'; r.textContent = role;
+  const body = document.createElement('div'); body.textContent = text;
+  wrap.append(r, body); logEl.append(wrap);
+  return body;
+}
+function addNote(text, cls) {
+  const n = document.createElement('div'); n.className = cls; n.textContent = text; logEl.append(n);
+}
+
+function parseFrames(buffer) {
+  const frames = buffer.split('\n\n');
+  const rest = frames.pop();
+  const events = [];
+  for (const frame of frames) {
+    if (frame.startsWith(':')) continue;               // heartbeat comment
+    let type = 'message', data = '';
+    for (const line of frame.split('\n')) {
+      if (line.startsWith('event: ')) type = line.slice(7);
+      else if (line.startsWith('data: ')) data += line.slice(6);
+    }
+    if (data) events.push({ type, data: JSON.parse(data) });
+  }
+  return { events, rest };
+}
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const message = input.value.trim();
+  if (!message) return;
+  input.value = '';
+  addMessage('you', message);
+  const answer = addMessage('assistant', '');
+  send.disabled = true; stop.disabled = false;
+  controller = new AbortController();
+  try {
+    const res = await fetch('/v1/chat/stream', {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        'content-type': 'application/json',
+        'x-tenant-id': document.getElementById('tenant').value,
+        'x-user-id': document.getElementById('user').value,
+        'x-roles': document.getElementById('roles').value,
+      },
+      body: JSON.stringify({ message }),
+    });
+    if (!res.ok) { addNote('Request failed: HTTP ' + res.status, 'err'); return; }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const parsed = parseFrames(buffer);
+      buffer = parsed.rest;
+      for (const ev of parsed.events) {
+        if (ev.type === 'token') answer.textContent += ev.data.text;
+        else if (ev.type === 'retract') { answer.textContent = ev.data.replacement_text; addNote('Response withdrawn: ' + ev.data.reason, 'note'); }
+        else if (ev.type === 'tool_call') addNote('Tool call: ' + ev.data.tool, 'note');
+        else if (ev.type === 'approval_required') addNote('Awaiting approval for ' + ev.data.tool, 'note');
+        else if (ev.type === 'tool_result') addNote('Tool result: ' + ev.data.tool + (ev.data.ok ? '' : ' (failed)'), 'note');
+        else if (ev.type === 'error') addNote('Error: ' + ev.data.message, 'err');
+        else if (ev.type === 'done') addNote('Done (' + ev.data.status + ', ' + ev.data.usage.total_tokens + ' tokens)', 'note');
+      }
+    }
+  } catch (err) {
+    if (err.name === 'AbortError') addNote('Stopped.', 'note');
+    else addNote('Connection error.', 'err');
+  } finally {
+    send.disabled = false; stop.disabled = true; controller = null;
+  }
+});
+stop.addEventListener('click', () => controller && controller.abort());
+</script>
+</body>
+</html>

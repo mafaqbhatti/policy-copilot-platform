@@ -44,6 +44,14 @@ class Settings(BaseSettings):
 
     max_input_chars: int = Field(default=8000, gt=0)
 
+    # Streaming (layer 04)
+    stream_mode: Literal["buffered", "sliding_window"] = "sliding_window"
+    stream_holdback_chunks: int = Field(default=8, ge=1)
+    sse_heartbeat_s: float = Field(default=15.0, gt=0)
+    sse_queue_size: int = Field(default=64, ge=1)
+    client_write_timeout_s: float = Field(default=30.0, gt=0)
+    retract_message: str = "This response was withdrawn because it violated a content policy."
+
     def model_for_tier(self, tier: Tier) -> str:
         return {
             "fast": self.model_fast,

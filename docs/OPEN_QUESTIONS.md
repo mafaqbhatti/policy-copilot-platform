@@ -5,5 +5,12 @@ Items that could not be verified or where requirements were ambiguous. Each `# V
 ## Q-001 pgvector in the sandbox
 Postgres 16 is installed but pgvector is not installable here. The pgvector path (similarity search, HNSW index) is UNVERIFIED. Question for the user: is running the Postgres contract tests against your own server (with `vector`) acceptable as the verification route?
 
+## Q-002 OTLP exporter
+OpenTelemetry tracing works with any `SpanExporter`; only the in-memory exporter is exercised. The OTLP exporter package is not a dependency yet. Question for the user: which collector/backend do you use (so the right exporter can be added and verified on your side)?
+
+## Q-003 Langfuse
+The Langfuse adapter was checked only against langfuse 5.3.0 signatures and a stub. Usage/cost key names and how to link to the OTel trace id need a live check.
+
 ## VERIFY markers
-(none yet)
+- src/aiplatform/gateway/litellm_adapter.py: Retry-After header location on litellm exceptions
+- src/aiplatform/observability/langfuse_adapter.py: usage_details / cost_details key names; latency and TTFT carried in metadata

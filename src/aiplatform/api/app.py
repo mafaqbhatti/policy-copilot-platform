@@ -2,15 +2,29 @@
 
 from __future__ import annotations
 
-from fastapi import FastAPI
+from pathlib import Path
 
+from fastapi import FastAPI
+from fastapi.responses import FileResponse
+
+from aiplatform.agent.run_store import InMemoryRunStore, RunStore
+from aiplatform.agent.stream import GenerationStream
+from aiplatform.agent.turn import TurnRunner
 from aiplatform.api.chat import router as chat_router
 from aiplatform.api.context import Authenticator, DevHeaderAuthenticator, RejectAllAuthenticator
+from aiplatform.api.stream_route import router as stream_router
 from aiplatform.config import Settings, get_settings
 from aiplatform.gateway import build_llm_client
 from aiplatform.gateway.base import LLMClient
+from aiplatform.gateway.factory import load_price_table
+from aiplatform.guardrails.base import AllowAllGuard, OutputGuard
+from aiplatform.observability.generations import GenerationRecorder
+from aiplatform.observability.tracing import Observability
+from aiplatform.observability.usage import InMemoryUsageRecorder, UsageRecorder
 from aiplatform.prompts.loader import PromptStore
 from aiplatform.prompts.tenants import StaticTenantConfigProvider, TenantConfigProvider
+
+STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 
 def create_app(
@@ -19,14 +33,42 @@ def create_app(
     llm: LLMClient | None = None,
     authenticator: Authenticator | None = None,
     tenant_configs: TenantConfigProvider | None = None,
+    obs: Observability | None = None,
+    run_store: RunStore | None = None,
+    usage: UsageRecorder | None = None,
+    output_guard: OutputGuard | None = None,
+    generations: GenerationRecorder | None = None,
 ) -> FastAPI:
     """Build the app. Bad configuration raises here, so the process fails fast at startup."""
     settings = settings or get_settings()
     app = FastAPI(title="aiplatform", version="0.1.0")
+    llm_client = llm or build_llm_client(settings)
+    observability = obs or Observability()
+    runs = run_store or InMemoryRunStore()
+    usage_recorder = usage or InMemoryUsageRecorder()
+
     app.state.settings = settings
-    app.state.llm = llm or build_llm_client(settings)
+    app.state.llm = llm_client
+    app.state.obs = observability
+    app.state.run_store = runs
+    app.state.usage = usage_recorder
     app.state.prompt_store = PromptStore(settings.prompts_dir)
     app.state.tenant_configs = tenant_configs or StaticTenantConfigProvider()
+    app.state.turn_runner = TurnRunner(
+        GenerationStream(
+            llm_client,
+            output_guard or AllowAllGuard(),
+            observability,
+            mode=settings.stream_mode,
+            holdback_chunks=settings.stream_holdback_chunks,
+            retract_message=settings.retract_message,
+            price_table=load_price_table(settings),
+        ),
+        runs,
+        usage_recorder,
+        observability,
+        generations,
+    )
     if authenticator is None:
         authenticator = (
             RejectAllAuthenticator()
@@ -43,5 +85,10 @@ def create_app(
     async def readyz() -> dict[str, str]:
         return {"status": "ready"}
 
+    @app.get("/", include_in_schema=False)
+    async def index() -> FileResponse:
+        return FileResponse(STATIC_DIR / "index.html")
+
     app.include_router(chat_router)
+    app.include_router(stream_router)
     return app

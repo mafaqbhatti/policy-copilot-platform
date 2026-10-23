@@ -2,8 +2,8 @@
 
 Single source of truth. Tick a task and commit in the same step.
 
-- Current milestone: 1
-- Next action: Milestone 1: SSE event types and streaming turn runner
+- Current milestone: 2
+- Next action: Milestone 2: SQLAlchemy models + repository interface (SQLite adapter first)
 
 ## Milestone 0: Scaffold, layers 01 and 02
 - [x] git init, repo directory layout
@@ -23,15 +23,15 @@ Single source of truth. Tick a task and commit in the same step.
 - [x] make check passes; milestone commit; WIP copy
 
 ## Milestone 1: Streaming and basic observability
-- [ ] SSE endpoint with typed events, heartbeats
-- [ ] Cancellation on disconnect, backpressure, persist final message
-- [ ] Output guardrail modes: buffered and sliding_window with retract
-- [ ] OTel spans (in-memory exporter), structured JSON logs with redaction
-- [ ] Usage and cost accounting from config price table
-- [ ] Langfuse adapter (UNVERIFIED)
-- [ ] Minimal static chat page
-- [ ] Tests: disconnect, mid-stream failure, retract flow, event ordering
-- [ ] make check; milestone commit; WIP copy
+- [x] SSE endpoint with typed events, heartbeats
+- [x] Cancellation on disconnect, backpressure, persist final message
+- [x] Output guardrail modes: buffered and sliding_window with retract
+- [x] OTel spans (in-memory exporter), structured JSON logs with redaction
+- [x] Usage and cost accounting from config price table
+- [x] Langfuse adapter (UNVERIFIED)
+- [x] Minimal static chat page
+- [x] Tests: disconnect, mid-stream failure, retract flow, event ordering
+- [x] make check; milestone commit; WIP copy
 
 ## Milestone 2: Knowledge (RAG) and eval harness v1
 - [ ] Repository interface, SQLite adapter, Postgres adapter (UNVERIFIED unless runnable)
@@ -89,3 +89,4 @@ Single source of truth. Tick a task and commit in the same step.
 
 ## Known gaps
 - pgvector cannot be installed in the sandbox; Postgres + pgvector adapter is UNVERIFIED (see OPEN_QUESTIONS.md).
+- Run persistence is in-memory until Milestone 2 (D-008); output guards are minimal until Milestone 5.

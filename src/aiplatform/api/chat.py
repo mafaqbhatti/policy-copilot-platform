@@ -17,6 +17,7 @@ from aiplatform.gateway.types import (
     LLMRateLimitError,
     LLMTimeoutError,
 )
+from aiplatform.observability.usage import UsageEntry
 from aiplatform.prompts.composer import build_messages, compose_system_prompt
 from aiplatform.prompts.loader import PromptStore
 from aiplatform.prompts.tenants import TenantConfigProvider
@@ -93,8 +94,21 @@ async def chat(
         raise _http_error(exc) from exc
 
     attrs = composed.trace_attributes()
+    run_id = uuid.uuid4().hex
+    state.usage.record(
+        UsageEntry(
+            tenant_id=ctx.tenant_id,
+            user_id=ctx.user_id,
+            run_id=run_id,
+            model=resp.model,
+            provider=resp.provider,
+            prompt_tokens=resp.usage.prompt_tokens,
+            completion_tokens=resp.usage.completion_tokens,
+            cost_estimate_usd=resp.cost_estimate_usd,
+        )
+    )
     return ChatResponse(
-        run_id=uuid.uuid4().hex,
+        run_id=run_id,
         conversation_id=body.conversation_id or uuid.uuid4().hex,
         message=resp.message.content,
         provider=resp.provider,

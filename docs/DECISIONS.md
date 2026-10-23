@@ -31,3 +31,24 @@ Format: what, why, alternatives.
 - What: invalid settings raise pydantic `ValidationError` (a `ValueError`) from the validator; `ConfigError` is used for checks outside pydantic (e.g. missing price table file).
 - Why: simplest fail-fast path; app creation never succeeds with bad config.
 - Alternatives: wrap every error in ConfigError.
+
+## D-007 Client disconnect cancels upstream and persists a partial, flagged run
+- What: on disconnect the upstream call is cancelled and the run is stored with state `cancelled`, `complete=false` and only the text the client was shown. A completed generation is stored in full.
+- Why: the spec asks both to cancel upstream on disconnect and to persist the final message even if the client drops; these conflict, and cancelling while keeping the record is the safest reading. Unchecked (held) text is never stored as if delivered.
+- Alternatives: keep generating after disconnect (spends money for nobody); drop the record (loses audit data).
+
+## D-008 In-memory run store until the DB layer (Milestone 2)
+- What: `RunStore` is an interface with an in-memory dev adapter; SQL adapters (SQLite, Postgres) come with the db layer. `agent_runs`/`run_steps` for approvals land in Milestone 4.
+- Why: tenant-scoped persistence needs the repository layer built in Milestone 2; the interface is fixed now so nothing else changes.
+- Alternatives: build the DB layer first (reorders milestones).
+
+## D-009 SSE producer task with a bounded queue
+- What: events are produced by a task feeding a bounded queue; the consumer emits heartbeats on idle and cancels and awaits the producer on close. A consumer that stops draining for `client_write_timeout_s` is treated as gone.
+- Why: gives heartbeats, backpressure and deterministic cleanup. A first version dropped the end-of-stream marker when the queue was full and hung; fixed and covered by a test.
+- Alternatives: pull-based generator only (no heartbeats while the model is silent).
+
+## D-010 Output guard checks the full text on every chunk
+- What: the sliding-window guard re-checks emitted + held text on each chunk (O(n^2) in output length) so patterns spanning chunk boundaries are caught.
+- Why: correctness first; outputs are bounded by max_tokens. Revisit with a tail-window check if profiling in Milestone 7 shows a cost.
+- Alternatives: check only the held window plus a fixed overlap.
+
