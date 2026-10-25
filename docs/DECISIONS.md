@@ -52,3 +52,18 @@ Format: what, why, alternatives.
 - Why: correctness first; outputs are bounded by max_tokens. Revisit with a tail-window check if profiling in Milestone 7 shows a cost.
 - Alternatives: check only the held window plus a fixed overlap.
 
+## D-011 Sync SQLAlchemy engine wrapped in asyncio.to_thread
+- What: repositories expose async methods but run synchronous SQLAlchemy work in a worker thread.
+- Why: SQLAlchemy's asyncio extension needs greenlet (not installed) plus a separate async driver; the sync path works identically for SQLite and psycopg and keeps the dependency set small.
+- Alternatives: `sqlalchemy[asyncio]` + aiosqlite/asyncpg.
+
+## D-012 Deny-by-default chunk ACL, enforced in the SELECT
+- What: a chunk is visible only if tenant matches, the collection is allowed (when a collection list is given) and the chunk lists one of the caller's roles. Documents with no roles are visible to nobody. Roles live in a `chunk_roles` table and are checked with an EXISTS subquery in the same statement. BM25 statistics are computed only over visible chunks.
+- Why: the spec forbids post-retrieval filtering; scoring only visible rows also stops restricted content from influencing rankings.
+- Alternatives: a roles array column (not portable to SQLite); a role-based view per tenant.
+
+## D-013 Relevance threshold is on cosine similarity
+- What: RRF fuses the vector and text rankings, but the "I do not know" threshold applies to the cosine score, which both search methods return.
+- Why: RRF scores are rank-based and not comparable across queries; cosine similarity is.
+- Alternatives: normalised BM25; a reranker score.
+

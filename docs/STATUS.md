@@ -3,7 +3,7 @@
 Single source of truth. Tick a task and commit in the same step.
 
 - Current milestone: 2
-- Next action: Milestone 2: SQLAlchemy models + repository interface (SQLite adapter first)
+- Next action: Milestone 2: Postgres adapter, then ingestion (connector, parsers, chunker)
 
 ## Milestone 0: Scaffold, layers 01 and 02
 - [x] git init, repo directory layout
@@ -34,7 +34,8 @@ Single source of truth. Tick a task and commit in the same step.
 - [x] make check; milestone commit; WIP copy
 
 ## Milestone 2: Knowledge (RAG) and eval harness v1
-- [ ] Repository interface, SQLite adapter, Postgres adapter (UNVERIFIED unless runnable)
+- [x] Repository interface and SQLite adapter (25 contract tests pass)
+- [ ] Postgres adapter (RLS, tsvector, pgvector when available)
 - [ ] Ingestion: connector, parsers, chunker, idempotent re-ingest, deletion propagation, job status
 - [ ] Hybrid retrieval with RRF, ACL inside the query, threshold, reranker interface
 - [ ] Answering with numbered citations and "I don't know" path
