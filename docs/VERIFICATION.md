@@ -32,3 +32,8 @@ VERIFIED = run in the sandbox, with command and real result recorded. UNVERIFIED
 | Langfuse adapter (src/aiplatform/observability/langfuse_adapter.py) | UNVERIFIED | `pytest tests/unit/test_generations.py -q` | mapping tested against a stub client only; langfuse 5.3.0 signatures read; never sent to a Langfuse server. `# VERIFY:` on usage/cost key names |
 | Minimal chat page (src/aiplatform/api/static/index.html) | UNVERIFIED (partly) | served by the real server (see above) | HTML served; the in-browser JS was not executed in the sandbox |
 | Full suite after Milestone 1 | VERIFIED | `make check` | ruff clean, mypy strict clean (43 files), 79 passed, 4 deselected (live) |
+| Knowledge repository contract suite on SQLite (upsert idempotency, ACL, tenant isolation, crafted-query leak tests, jobs) | VERIFIED | `pytest tests/contract/test_knowledge_contract.py -q` | 25 passed |
+| Same contract suite on Postgres 16.15 (local server on port 54329, **float8/Python vector backend, no pgvector**) | VERIFIED (partial) | `AIPLATFORM_TEST_PG_DSN=postgresql+psycopg://postgres@127.0.0.1:54329/postgres pytest tests/contract -m "postgres or not postgres"` | 25 contract tests + 4 RLS tests passed on Postgres; ACL-in-SQL, tsvector full-text search and RLS exercised for real |
+| Postgres RLS defense in depth | VERIFIED | `pytest tests/contract/test_postgres_rls.py` (same DSN) | raw SQL with no tenant predicate returns 0 rows with no tenant set, only own tenant when set; cross-tenant INSERT, UPDATE and DELETE blocked |
+| pgvector path (`embedding_vec vector(n)`, HNSW index, `<=>` search, `_after_chunks` cast) | UNVERIFIED | n/a | extension not installable in the sandbox (`CREATE EXTENSION vector` fails: control file missing). Marked `# VERIFY:` |
+

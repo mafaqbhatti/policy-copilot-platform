@@ -1,4 +1,7 @@
-"""Knowledge repository interface. Every adapter must pass tests/contract/test_knowledge_contract.py."""
+"""Knowledge repository interface.
+
+Every adapter must pass tests/contract/test_knowledge_contract.py.
+"""
 
 from __future__ import annotations
 

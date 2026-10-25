@@ -3,7 +3,7 @@
 Single source of truth. Tick a task and commit in the same step.
 
 - Current milestone: 2
-- Next action: Milestone 2: Postgres adapter, then ingestion (connector, parsers, chunker)
+- Next action: Milestone 2: ingestion (connector, parsers, chunker, poisoned-doc scan)
 
 ## Milestone 0: Scaffold, layers 01 and 02
 - [x] git init, repo directory layout
@@ -35,7 +35,7 @@ Single source of truth. Tick a task and commit in the same step.
 
 ## Milestone 2: Knowledge (RAG) and eval harness v1
 - [x] Repository interface and SQLite adapter (25 contract tests pass)
-- [ ] Postgres adapter (RLS, tsvector, pgvector when available)
+- [x] Postgres adapter (RLS, tsvector verified; pgvector path UNVERIFIED)
 - [ ] Ingestion: connector, parsers, chunker, idempotent re-ingest, deletion propagation, job status
 - [ ] Hybrid retrieval with RRF, ACL inside the query, threshold, reranker interface
 - [ ] Answering with numbered citations and "I don't know" path

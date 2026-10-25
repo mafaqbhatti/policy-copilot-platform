@@ -96,6 +96,9 @@ class SqlKnowledgeRepository:
     def _scope(self, conn: Connection, tenant_id: str) -> None:
         """Hook: Postgres binds app.tenant_id for RLS before tenant-scoped statements."""
 
+    def _after_chunks(self, conn: Connection, tenant_id: str, doc_id: str) -> None:
+        """Hook: Postgres populates its pgvector column here."""
+
     def _on_conflict_bump(self, conn: Connection, tenant_id: str) -> None:
         d = self.engine.dialect.name
         insert_fn = postgresql.insert if d == "postgresql" else sqlite_dialect.insert
@@ -221,6 +224,7 @@ class SqlKnowledgeRepository:
                         sa.insert(chunk_roles),
                         [{"tenant_id": tenant_id, "chunk_id": cid, "role": r} for r in roles],
                     )
+            self._after_chunks(conn, tenant_id, doc_id)
             self._on_conflict_bump(conn, tenant_id)
             return UpsertResult(outcome=outcome, doc_id=doc_id)
 
