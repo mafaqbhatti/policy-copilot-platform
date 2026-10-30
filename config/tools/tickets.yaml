@@ -1,0 +1,39 @@
+# Platform-owned tool manifests. The tool server never declares risk, roles or limits itself.
+# Milestone 3 registers read tools only; write/destructive tools arrive with approvals (Milestone 4).
+tools:
+  - name: tickets_search
+    description: >-
+      Search support tickets visible to the current user by words in the title or description,
+      optionally filtered by status. Returns at most 20 tickets.
+    risk: read
+    timeout_s: 10
+    max_output_chars: 6000
+    server: tickets
+    input_schema:
+      type: object
+      additionalProperties: false
+      properties:
+        query:
+          type: string
+          maxLength: 200
+        status:
+          type: string
+          enum: [open, in_progress, closed]
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 20
+  - name: tickets_get
+    description: Fetch one support ticket by its id (for example T-1001) if the current user may see it.
+    risk: read
+    timeout_s: 10
+    max_output_chars: 4000
+    server: tickets
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: [ticket_id]
+      properties:
+        ticket_id:
+          type: string
+          pattern: "^[A-Za-z0-9_-]{1,64}$"

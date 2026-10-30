@@ -14,6 +14,15 @@ The Langfuse adapter was checked only against langfuse 5.3.0 signatures and a st
 ## Q-004 Postgres tests need a server
 The Postgres contract tests only run when `AIPLATFORM_TEST_PG_DSN` is set. In the sandbox a throwaway PostgreSQL 16 was started with initdb/pg_ctl (no pgvector). Anyone running them must point the DSN at a database where the tests may create schemas and the `aiplatform_app` role.
 
+## Q-005 MCP SDK surface and transports
+The `mcp` 2.3.0 API (`MCPServer`, `Client`, `StdioServerParameters`, `call_tool(meta=...)`, `ToolError`) was inspected and exercised in the sandbox over stdio only. Streamable HTTP transport, server-side authentication of the platform, and concurrency inside one server process are not tested. Identity in `_meta` is a convention of this project, not part of the MCP standard.
+
+## Q-006 Token counting
+History budgets use a characters-per-token estimate. For a real provider, measure the ratio on your own traffic (or add a provider tokenizer behind `TokenCounter`) and leave headroom in `AIPLATFORM_MEMORY_HISTORY_BUDGET_TOKENS`.
+
+## Q-007 Memory quality with a real model
+Summaries and extracted facts were tested with the scripted fake model, so their usefulness and faithfulness with a real model are unmeasured. The fact guard is pattern based and will miss some sensitive text.
+
 ## VERIFY markers
 - src/aiplatform/db/postgres_ddl.py: pgvector column dimension and HNSW index creation
 - src/aiplatform/retrieval/postgres_repo.py: `<=>` cosine search and JSON-to-vector cast

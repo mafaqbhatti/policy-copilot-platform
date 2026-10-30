@@ -47,9 +47,9 @@ Single source of truth. Tick a task and commit in the same step.
 ## Milestone 3: Context and tools
 - [x] Short-term memory: token-budget trimming, rolling summaries
 - [x] Long-term memory: scoped facts, provenance, list/edit/hard-delete, retention
-- [ ] Tickets MCP server (read tools first), tested over stdio
-- [ ] Tool registry, manifests, schema validation, timeouts, output limits, unregistered-tool rejection
-- [ ] Memory isolation, tool contract, schema-violation tests
+- [x] Tickets MCP server (read tools first), tested over stdio
+- [x] Tool registry, manifests, schema validation, timeouts, output limits, unregistered-tool rejection
+- [x] Memory isolation, tool contract, schema-violation tests
 - [ ] make check; milestone commit; WIP copy
 
 ## Milestone 4: Identity and control
@@ -92,4 +92,5 @@ Single source of truth. Tick a task and commit in the same step.
 - pgvector cannot be installed in the sandbox; Postgres + pgvector adapter is UNVERIFIED (see OPEN_QUESTIONS.md).
 - Run persistence is in-memory until Milestone 2 (D-008); output guards are minimal until Milestone 5.
 - RAG: offline eval gate is 30% false refusals with the hash embedder (see VERIFICATION.md); streaming citation validity moves to Milestone 5 output guard.
-
+- Tools: registry and tickets MCP server are built and tested but NOT yet called by the chat endpoints; the agent loop that calls them (and the approval gate) is Milestone 4.
+- Memory: automatic fact extraction is off by default; summaries and extraction are verified only with the scripted fake model.

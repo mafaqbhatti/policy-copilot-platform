@@ -101,3 +101,34 @@ Format: what, why, alternatives.
 - What: `fake_embedding` uses the shared `textutil.tokenize`; `FakeLLMProvider(embed_dim=...)` (default 64; evals use 256).
 - Why: more realistic cosine scores for natural-language questions; the pgvector column dimension must match the embedder.
 
+## D-021 Memory is opt-in per feature and always untrusted context
+- What: conversation history is replayed as normal messages; the rolling summary and long-term facts are injected as `untrusted_context` blocks, never in the system layer. Automatic fact extraction is OFF by default (`AIPLATFORM_MEMORY_EXTRACT_FACTS`); users can always add, edit and delete their own facts through `/v1/memory`.
+- Why: stored text is attacker-influenced (a user message or a summary can carry an injection forward), and automatically storing facts about people is a privacy decision the operator should make.
+- Alternatives: putting facts in the system prompt (rejected: privilege escalation path).
+
+## D-022 What may become a long-term fact
+- What: extraction reads only the user's own message in the turn (never documents, tool output or assistant text) and every candidate, extracted or user-typed, must pass `FactGuard` (no secrets or PII patterns, instruction-like text, URLs, control characters, over 300 characters). Facts have provenance (source, conversation, run), a retention date, and hard delete. Tenant-wide facts exist in the schema but can only be written through an explicit admin path (`allow_tenant_scope`), wired to RBAC in Milestone 4.
+- Why: closes the "poisoned document writes itself into memory" path and keeps user data erasable.
+
+## D-023 History trimming rules
+- What: newest-first within a token budget (estimate: characters / `chars_per_token`, default 4, NOT a provider tokenizer); tool-call groups are atomic; kept history always opens with a user message; trimmed turns are folded into the summary in the background and a failed summary call keeps the previous summary.
+- Why: orphaned tool results and leading assistant messages are rejected by providers; summaries must never block or fail a user request.
+
+## D-024 Conversation ownership is (tenant, user)
+- What: a conversation id belongs to the user who created it. Another user gets 404, identical to "does not exist". Errored or blocked turns are not added to history; cancelled turns store the partial text the user saw.
+
+## D-025 Tool manifests are platform-owned; servers only provide behaviour
+- What: risk level, roles, timeouts, output limits and argument schemas live in `config/tools/*.yaml` and are enforced by the registry; a server cannot declare itself safe. Schemas must set `additionalProperties: false`, so a model can never pass `tenant_id` or `user_id`. Anything a server serves that is not registered is unreachable. Startup verification fails if a registered tool is not served.
+- Why: the tool server is a trust boundary and may be third-party code.
+
+## D-026 Caller identity travels in MCP request `_meta`, not in arguments
+- What: the platform sends `aiplatform/identity` (tenant, user, roles) with each call; the server refuses calls without it. The stdio pipe to a process the platform spawned is the trust boundary. A remote (streamable HTTP) server would need real authentication of the platform instead (Milestone 4/7 note, UNVERIFIED).
+- Alternatives: one server process per tenant (stronger isolation, much more process overhead).
+
+## D-027 MCP stdio client runs in one owner task
+- What: the SDK client uses anyio task groups that must be entered and exited by the same task, so `McpStdioBackend` owns the client in a single task and serves a queue. Calls are serialized per backend (a slow call delays the next one up to its own timeout). A request that never left the queue when the server died is retried once on a fresh process; an in-flight request is never retried.
+- Why: found by a flaky restart test; avoids repeating a tool call that may have executed.
+
+## D-028 Tool execution before approvals is read-only
+- What: `ToolRegistry.allowed_risks` defaults to read. Write and destructive tools cannot run, and are not offered to the model, until the policy engine and approval gate exist (Milestone 4).
+
