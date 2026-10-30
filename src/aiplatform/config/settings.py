@@ -44,6 +44,13 @@ class Settings(BaseSettings):
 
     max_input_chars: int = Field(default=8000, gt=0)
 
+    # Ingestion (layer 03)
+    chunk_size_chars: int = Field(default=800, ge=50)
+    chunk_overlap_chars: int = Field(default=100, ge=0)
+    ingest_max_file_bytes: int = Field(default=2_000_000, gt=0)
+    ingest_max_pdf_pages: int = Field(default=300, gt=0)
+    embed_batch_size: int = Field(default=32, ge=1)
+
     # Streaming (layer 04)
     stream_mode: Literal["buffered", "sliding_window"] = "sliding_window"
     stream_holdback_chunks: int = Field(default=8, ge=1)
@@ -69,6 +76,10 @@ class Settings(BaseSettings):
                         f"{name} must be set to a real model id when llm_provider="
                         f"{self.llm_provider!r} (got {value!r})"
                     )
+        if not 0 <= self.chunk_overlap_chars < self.chunk_size_chars // 2:
+            raise ConfigError(
+                "chunk_overlap_chars must be >= 0 and less than half chunk_size_chars"
+            )
         if self.env == "prod" and self.llm_provider == "fake":
             raise ConfigError("llm_provider='fake' is not allowed when env='prod'")
         return self

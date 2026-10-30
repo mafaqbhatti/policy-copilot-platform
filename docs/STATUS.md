@@ -3,7 +3,7 @@
 Single source of truth. Tick a task and commit in the same step.
 
 - Current milestone: 2
-- Next action: Milestone 2: ingestion (connector, parsers, chunker, poisoned-doc scan)
+- Next action: Milestone 2: hybrid retrieval (RRF, threshold, reranker interface) and answering with citations
 
 ## Milestone 0: Scaffold, layers 01 and 02
 - [x] git init, repo directory layout
@@ -36,7 +36,7 @@ Single source of truth. Tick a task and commit in the same step.
 ## Milestone 2: Knowledge (RAG) and eval harness v1
 - [x] Repository interface and SQLite adapter (25 contract tests pass)
 - [x] Postgres adapter (RLS, tsvector verified; pgvector path UNVERIFIED)
-- [ ] Ingestion: connector, parsers, chunker, idempotent re-ingest, deletion propagation, job status
+- [x] Ingestion: connector, parsers, chunker, poisoned-doc scan, idempotent re-ingest, deletion propagation, job status (service only; HTTP admin endpoint comes in Milestone 7)
 - [ ] Hybrid retrieval with RRF, ACL inside the query, threshold, reranker interface
 - [ ] Answering with numbered citations and "I don't know" path
 - [ ] Sample corpus and RAG eval dataset (>= 40 questions)

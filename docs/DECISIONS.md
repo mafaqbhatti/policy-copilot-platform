@@ -67,3 +67,19 @@ Format: what, why, alternatives.
 - Why: RRF scores are rank-based and not comparable across queries; cosine similarity is.
 - Alternatives: normalised BM25; a reranker score.
 
+## D-014 ACLs come only from the folder manifest, never from documents
+- What: `acl.yaml` in the source folder maps path globs to collection and allowed roles (first match wins). Document front matter can set the title only. A file with no matching rule is skipped and reported; a rule with no roles is rejected.
+- Why: a poisoned or careless document must not be able to widen its own visibility; deny by default.
+- Alternatives: per-document front matter ACLs (self-granting risk); directory-name conventions (implicit and easy to get wrong).
+
+## D-015 Document hash covers ACL, collection and chunking config
+- What: the stored `content_hash` is sha256 over pipeline version, chunk size/overlap, embedding model, collection, roles and text. Unchanged hash means no parse-to-embed work at all.
+- Why: ACL or config changes must re-index, while an identical re-run must not call the embedding API.
+- Alternatives: text-only hash plus a separate ACL check (still re-embeds or needs a second code path).
+
+## D-016 Quarantine on poisoned documents removes the indexed copy
+- What: documents matching injection/exfiltration heuristics (visible or hidden text) are not indexed, any previously indexed version is deleted, and the rule ids are reported. Parse or embedding failures keep the previous version. Skipped (unsupported, oversize, no-ACL) files count as present and are never deleted.
+- Why: a document that turns malicious after being benign must stop being served; an unreadable file should not silently erase knowledge.
+- Alternatives: keep the old version on quarantine (serves stale content that is now untrusted).
+- Known limit: heuristics are high-precision and will miss novel phrasings; the runtime layer (09) still treats retrieved text as untrusted.
+
