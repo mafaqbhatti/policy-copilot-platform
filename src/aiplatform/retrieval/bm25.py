@@ -7,19 +7,12 @@ allowed to see, so scores cannot leak information about restricted documents.
 from __future__ import annotations
 
 import math
-import re
 from collections import Counter
 from collections.abc import Sequence
 
-_TOKEN = re.compile(r"[a-z0-9]+")
-_STOP = frozenset(
-    "a an and are as at be by for from has have how i in is it its of on or that the this to was "
-    "what when where which who will with you your do does can my our we".split()
-)
+from aiplatform.textutil import tokenize
 
-
-def tokenize(text: str) -> list[str]:
-    return [t for t in _TOKEN.findall(text.lower()) if t not in _STOP]
+__all__ = ["bm25_scores", "tokenize"]
 
 
 def bm25_scores(

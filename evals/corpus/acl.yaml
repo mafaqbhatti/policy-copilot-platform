@@ -1,0 +1,14 @@
+# Sample corpus for a fictional company ("Acme Corp"). All facts are invented for testing.
+rules:
+  - match: "hr/*"
+    collection: hr
+    allowed_roles: [employee, hr, exec]
+  - match: "it/*"
+    collection: it
+    allowed_roles: [employee, it, exec]
+  - match: "exec/*"
+    collection: exec
+    allowed_roles: [exec]
+  - match: "finance/*"
+    collection: finance
+    allowed_roles: [finance, exec]

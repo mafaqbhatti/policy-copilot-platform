@@ -23,6 +23,8 @@ from aiplatform.observability.tracing import Observability
 from aiplatform.observability.usage import InMemoryUsageRecorder, UsageRecorder
 from aiplatform.prompts.loader import PromptStore
 from aiplatform.prompts.tenants import StaticTenantConfigProvider, TenantConfigProvider
+from aiplatform.retrieval.base import KnowledgeRepository
+from aiplatform.retrieval.retriever import Retriever
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
@@ -38,6 +40,7 @@ def create_app(
     usage: UsageRecorder | None = None,
     output_guard: OutputGuard | None = None,
     generations: GenerationRecorder | None = None,
+    knowledge: KnowledgeRepository | None = None,
 ) -> FastAPI:
     """Build the app. Bad configuration raises here, so the process fails fast at startup."""
     settings = settings or get_settings()
@@ -52,6 +55,21 @@ def create_app(
     app.state.obs = observability
     app.state.run_store = runs
     app.state.usage = usage_recorder
+    app.state.knowledge = knowledge
+    app.state.retriever = (
+        Retriever(
+            knowledge,
+            llm_client,
+            embedding_model=settings.embedding_model,
+            top_k=settings.retrieval_top_k,
+            candidates=settings.retrieval_candidates,
+            min_score=settings.retrieval_min_score,
+            rrf_k=settings.rrf_k,
+            obs=observability,
+        )
+        if knowledge is not None
+        else None
+    )
     app.state.prompt_store = PromptStore(settings.prompts_dir)
     app.state.tenant_configs = tenant_configs or StaticTenantConfigProvider()
     app.state.turn_runner = TurnRunner(

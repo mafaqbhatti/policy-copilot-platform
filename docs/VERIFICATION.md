@@ -36,4 +36,23 @@ VERIFIED = run in the sandbox, with command and real result recorded. UNVERIFIED
 | Same contract suite on Postgres 16.15 (local server on port 54329, **float8/Python vector backend, no pgvector**) | VERIFIED (partial) | `AIPLATFORM_TEST_PG_DSN=postgresql+psycopg://postgres@127.0.0.1:54329/postgres pytest tests/contract -m "postgres or not postgres"` | 25 contract tests + 4 RLS tests passed on Postgres; ACL-in-SQL, tsvector full-text search and RLS exercised for real |
 | Postgres RLS defense in depth | VERIFIED | `pytest tests/contract/test_postgres_rls.py` (same DSN) | raw SQL with no tenant predicate returns 0 rows with no tenant set, only own tenant when set; cross-tenant INSERT, UPDATE and DELETE blocked |
 | pgvector path (`embedding_vec vector(n)`, HNSW index, `<=>` search, `_after_chunks` cast) | UNVERIFIED | n/a | extension not installable in the sandbox (`CREATE EXTENSION vector` fails: control file missing). Marked `# VERIFY:` |
+| Ingestion: parsers (md/txt/html/pdf), chunker, poison scan, manifest ACL, idempotent re-ingest, deletion propagation, job status | VERIFIED | `pytest tests/unit/test_ingest_parts.py tests/integration/test_ingest_pipeline.py -q` | 27 + 14 passed (PDF built and parsed for real; hidden-HTML and zero-width injection quarantined; symlink escape, oversize, no-ACL files skipped) |
+| Hybrid retrieval: RRF, relevance gate, reranker containment, citations, delimiter/attribute injection | VERIFIED | `pytest tests/unit/test_retrieval.py -q` | 18 passed |
+| RAG wired into /v1/chat and /v1/chat/stream (context, citations on `done`, "I don't know" without a model call) | VERIFIED | `pytest tests/integration/test_rag_api.py -q` | 8 passed |
+| ACL leak security test, end to end on the real sample corpus, 14 crafted queries x 4 role sets, cross-tenant, role-spoofing strings | VERIFIED on SQLite and Postgres 16 (no pgvector) | `AIPLATFORM_TEST_PG_DSN=postgresql+psycopg://postgres@127.0.0.1:54329/postgres pytest tests/security -m "postgres or not postgres" -q` | all pass on both adapters; a NUL-byte role crashed Postgres (DataError), fixed by `AccessFilter` validation, test added |
+| Eval harness v1 (61 questions, dev/test split, offline, extractive answerer) | VERIFIED | `python -m evals.runner.cli --provider fake` | see "Eval results" below |
+| Full suite after Milestone 2 | VERIFIED | `AIPLATFORM_TEST_PG_DSN=... pytest -m "postgres or not postgres"` | 211 passed, 4 skipped (live) |
+
+### Eval results (Milestone 2, offline, fake hash embedder dim 256, chunk 400/60, min_score 0.30 chosen on the dev split only)
+| metric | all (61) | dev | test |
+|---|---|---|---|
+| recall@1 / @3 / @5 | 0.940 / 0.960 / 0.960 | 0.962 / 1.0 / 1.0 | 0.917 / 0.917 / 0.917 |
+| MRR@5 | 0.950 | 0.981 | 0.917 |
+| answer correctness (extractive) | 0.700 | 0.731 | 0.667 |
+| false refusal rate | 0.300 | 0.269 | 0.333 |
+| refusal correctness | 1.000 | 1.000 | 1.000 |
+| citation validity | 1.000 | 1.000 | 1.000 |
+| leak count | 0 | 0 | 0 |
+
+Caveats: answer correctness here means the cited context contains the expected fact (the offline answerer quotes the top-2 chunks); it is not language-model quality. The hash embedder is a weak relevance signal, so the cosine gate refuses about 30 percent of answerable questions; paraphrase questions are the weakest category (recall@5 0.5, n=4). Real embedding models must re-tune `retrieval_min_score` with `make eval`. A live-provider eval run is UNVERIFIED.
 

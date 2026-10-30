@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class AccessFilter(BaseModel, frozen=True):
@@ -19,6 +19,25 @@ class AccessFilter(BaseModel, frozen=True):
     tenant_id: str
     roles: frozenset[str]
     collections: frozenset[str] | None = None
+
+    @field_validator("tenant_id")
+    @classmethod
+    def _tenant_clean(cls, value: str) -> str:
+        if not value or "\x00" in value:
+            raise ValueError("invalid tenant id")
+        return value
+
+    @field_validator("roles")
+    @classmethod
+    def _roles_clean(cls, value: frozenset[str]) -> frozenset[str]:
+        # A role containing NUL can never equal a stored role; drop it rather than let the
+        # database driver raise on it.
+        return frozenset(r for r in value if "\x00" not in r)
+
+    @field_validator("collections")
+    @classmethod
+    def _collections_clean(cls, value: frozenset[str] | None) -> frozenset[str] | None:
+        return None if value is None else frozenset(c for c in value if "\x00" not in c)
 
 
 class ChunkInput(BaseModel):

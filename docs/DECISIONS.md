@@ -83,3 +83,21 @@ Format: what, why, alternatives.
 - Alternatives: keep the old version on quarantine (serves stale content that is now untrusted).
 - Known limit: heuristics are high-precision and will miss novel phrasings; the runtime layer (09) still treats retrieved text as untrusted.
 
+## D-017 Eval threshold chosen on the dev split; honest numbers reported
+- What: chunk size/overlap (400/60) and `min_score` (0.30) were chosen by sweeping the dev split only; the test split is reported untouched. The app default `retrieval_min_score` stays 0.25 (placeholder) because it must be re-tuned per embedding model.
+- Why: tuning on the reported data would inflate results. The fake hash embedder separates answerable from unanswerable questions poorly (cosines overlap in 0.15 to 0.26), so the gate is conservative: refusal correctness 1.0 at the cost of about 30 percent false refusals. Safest reading of "say you do not know instead of guessing".
+- Alternatives: gate on cosine OR lexical support (more knobs, hurts true paraphrase retrieval with a real embedder); lower threshold (answers unanswerable questions).
+
+## D-018 "I don't know" is a deterministic canned reply with no model call
+- What: below the relevance threshold the API returns a fixed message, provider "none", zero tokens, and (for streaming) a persisted run. The model is never asked to answer from nothing.
+- Why: nothing to ground an answer in, nothing to pay for, and no chance of a guess. Non-policy intents (ticket actions) will bypass this gate in the agent loop (Milestone 3/4) via the router's "uses RAG" feature.
+- Alternatives: let the model reply with a "no context" prompt (can still hallucinate).
+
+## D-019 Citation validity: flagged now on non-stream, enforced by output guard in Milestone 5
+- What: `/v1/chat` returns `invalid_citations` for [n] outside this retrieval. The streaming path returns citations on `done`; validity enforcement for streams moves into the output guard (Milestone 5).
+- Why: the spec places citation validity in layer 09 output guardrails.
+
+## D-020 Fake embedder drops stop words and has configurable dimension
+- What: `fake_embedding` uses the shared `textutil.tokenize`; `FakeLLMProvider(embed_dim=...)` (default 64; evals use 256).
+- Why: more realistic cosine scores for natural-language questions; the pgvector column dimension must match the embedder.
+

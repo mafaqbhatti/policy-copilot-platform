@@ -1,0 +1,13 @@
+Hardware and Helpdesk Guide
+
+Laptop refresh
+Laptops are replaced every 36 months. Request a replacement earlier only if the device is faulty.
+
+Lost or stolen devices
+Report a lost or stolen device to security@acme.example within 1 hour. Remote wipe is triggered immediately.
+
+Helpdesk
+The IT helpdesk is open Monday to Friday from 07:00 to 19:00 on extension 5000.
+
+Software and storage
+Software requests are raised as tickets and need manager approval. Personal USB storage devices are not allowed on company laptops.

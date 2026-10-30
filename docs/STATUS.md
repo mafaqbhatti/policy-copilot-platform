@@ -2,8 +2,8 @@
 
 Single source of truth. Tick a task and commit in the same step.
 
-- Current milestone: 2
-- Next action: Milestone 2: hybrid retrieval (RRF, threshold, reranker interface) and answering with citations
+- Current milestone: 3
+- Next action: Milestone 3: short-term memory (token-budget trimming, rolling summaries)
 
 ## Milestone 0: Scaffold, layers 01 and 02
 - [x] git init, repo directory layout
@@ -37,12 +37,12 @@ Single source of truth. Tick a task and commit in the same step.
 - [x] Repository interface and SQLite adapter (25 contract tests pass)
 - [x] Postgres adapter (RLS, tsvector verified; pgvector path UNVERIFIED)
 - [x] Ingestion: connector, parsers, chunker, poisoned-doc scan, idempotent re-ingest, deletion propagation, job status (service only; HTTP admin endpoint comes in Milestone 7)
-- [ ] Hybrid retrieval with RRF, ACL inside the query, threshold, reranker interface
-- [ ] Answering with numbered citations and "I don't know" path
-- [ ] Sample corpus and RAG eval dataset (>= 40 questions)
-- [ ] Eval runner v1: recall@k, correctness
-- [ ] ACL leak security test on every runnable adapter
-- [ ] make check; milestone commit; WIP copy
+- [x] Hybrid retrieval with RRF, ACL inside the query, threshold, reranker interface
+- [x] Answering with numbered citations and "I don't know" path
+- [x] Sample corpus and RAG eval dataset (>= 40 questions)
+- [x] Eval runner v1: recall@k, correctness
+- [x] ACL leak security test on every runnable adapter
+- [x] make check; milestone commit; WIP copy
 
 ## Milestone 3: Context and tools
 - [ ] Short-term memory: token-budget trimming, rolling summaries
@@ -91,3 +91,5 @@ Single source of truth. Tick a task and commit in the same step.
 ## Known gaps
 - pgvector cannot be installed in the sandbox; Postgres + pgvector adapter is UNVERIFIED (see OPEN_QUESTIONS.md).
 - Run persistence is in-memory until Milestone 2 (D-008); output guards are minimal until Milestone 5.
+- RAG: offline eval gate is 30% false refusals with the hash embedder (see VERIFICATION.md); streaming citation validity moves to Milestone 5 output guard.
+

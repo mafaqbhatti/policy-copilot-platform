@@ -8,6 +8,7 @@ non-system message.
 from __future__ import annotations
 
 import hashlib
+import re
 from collections.abc import Sequence
 from typing import Any
 
@@ -98,10 +99,19 @@ def compose_system_prompt(
     )
 
 
+_ATTR_UNSAFE = re.compile(r"[^\w ./:>#()-]")
+
+
+def _attr(value: str) -> str:
+    """Attribute values come from file names and other untrusted metadata: no quotes or angle
+    brackets can survive, so an attribute can never close the tag or open another."""
+    return _ATTR_UNSAFE.sub("_", value)[:200]
+
+
 def wrap_untrusted(kind: str, text: str, *, source: str = "") -> str:
     """Delimit untrusted text. Delimiter look-alikes inside the text are neutralized."""
     safe = text.replace(CLOSE_TAG, "[/untrusted_context]").replace(OPEN_TAG, "[untrusted_context")
-    attr = f' kind="{kind}"' + (f' source="{source}"' if source else "")
+    attr = f' kind="{_attr(kind)}"' + (f' source="{_attr(source)}"' if source else "")
     return f"{OPEN_TAG}{attr}>\n{safe}\n{CLOSE_TAG}"
 
 

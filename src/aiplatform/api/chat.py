@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import uuid
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from aiplatform.agent.events import CitationInfo
 from aiplatform.api.context import RequestContext, current_context
+from aiplatform.api.rag import citation_infos, retrieve_context
 from aiplatform.gateway import ChatParams
 from aiplatform.gateway.base import LLMClient
 from aiplatform.gateway.types import (
@@ -21,6 +23,7 @@ from aiplatform.observability.usage import UsageEntry
 from aiplatform.prompts.composer import build_messages, compose_system_prompt
 from aiplatform.prompts.loader import PromptStore
 from aiplatform.prompts.tenants import TenantConfigProvider
+from aiplatform.retrieval.answer import NO_ANSWER_TEXT, validate_citations
 
 router = APIRouter(prefix="/v1")
 
@@ -53,6 +56,9 @@ class ChatResponse(BaseModel):
     cost_estimate_usd: float | None
     cost_is_estimate: bool = True
     prompt: PromptOut
+    citations: list[CitationInfo] = Field(default_factory=list)
+    invalid_citations: list[int] = Field(default_factory=list)
+    retrieval_id: str | None = None
 
 
 def _http_error(exc: LLMError) -> HTTPException:
@@ -82,7 +88,15 @@ async def chat(
     tenants: TenantConfigProvider = state.tenant_configs
 
     composed = compose_system_prompt(store, tenants.get(ctx.tenant_id), settings.default_prompt_id)
-    messages = build_messages(composed, [], body.message)
+    rag = await retrieve_context(state, ctx, body.message)
+    if rag is not None and not rag.answerable:
+        return _canned_response(state, ctx, body, composed.trace_attributes(), rag.retrieval_id)
+    messages = build_messages(
+        composed,
+        [],
+        body.message,
+        untrusted=[m.content for m in rag.context_messages] if rag else (),
+    )
     params = ChatParams(
         model=settings.model_for_tier("standard"),
         timeout_s=settings.llm_timeout_s,
@@ -95,6 +109,9 @@ async def chat(
 
     attrs = composed.trace_attributes()
     run_id = uuid.uuid4().hex
+    invalid: list[int] = []
+    if rag is not None:
+        invalid = validate_citations(resp.message.content, rag.citations).invalid
     state.usage.record(
         UsageEntry(
             tenant_id=ctx.tenant_id,
@@ -123,4 +140,44 @@ async def chat(
         prompt=PromptOut(
             ids=attrs["prompt.ids"], versions=attrs["prompt.versions"], hash=attrs["prompt.hash"]
         ),
+        citations=citation_infos(rag),
+        invalid_citations=invalid,
+        retrieval_id=rag.retrieval_id if rag else None,
+    )
+
+
+def _canned_response(
+    state: Any,
+    ctx: RequestContext,
+    body: ChatRequest,
+    attrs: dict[str, str],
+    retrieval_id: str,
+) -> ChatResponse:
+    """Below the relevance threshold: say we do not know, without calling the model."""
+    run_id = uuid.uuid4().hex
+    state.usage.record(
+        UsageEntry(
+            tenant_id=ctx.tenant_id,
+            user_id=ctx.user_id,
+            run_id=run_id,
+            model="",
+            provider="none",
+            prompt_tokens=0,
+            completion_tokens=0,
+            cost_estimate_usd=None,
+        )
+    )
+    return ChatResponse(
+        run_id=run_id,
+        conversation_id=body.conversation_id or uuid.uuid4().hex,
+        message=NO_ANSWER_TEXT,
+        provider="none",
+        model="",
+        finish_reason="stop",
+        usage=UsageOut(prompt_tokens=0, completion_tokens=0, total_tokens=0),
+        cost_estimate_usd=None,
+        prompt=PromptOut(
+            ids=attrs["prompt.ids"], versions=attrs["prompt.versions"], hash=attrs["prompt.hash"]
+        ),
+        retrieval_id=retrieval_id,
     )

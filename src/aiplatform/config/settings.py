@@ -51,6 +51,13 @@ class Settings(BaseSettings):
     ingest_max_pdf_pages: int = Field(default=300, gt=0)
     embed_batch_size: int = Field(default=32, ge=1)
 
+    # Retrieval (layer 03). min_score is a cosine similarity and depends on the embedding model:
+    # re-tune it with `make eval` whenever the embedding model changes.
+    retrieval_top_k: int = Field(default=5, ge=1)
+    retrieval_candidates: int = Field(default=20, ge=1)
+    retrieval_min_score: float = Field(default=0.25, ge=-1.0, le=1.0)
+    rrf_k: int = Field(default=60, ge=1)
+
     # Streaming (layer 04)
     stream_mode: Literal["buffered", "sliding_window"] = "sliding_window"
     stream_holdback_chunks: int = Field(default=8, ge=1)
@@ -80,6 +87,8 @@ class Settings(BaseSettings):
             raise ConfigError(
                 "chunk_overlap_chars must be >= 0 and less than half chunk_size_chars"
             )
+        if self.retrieval_candidates < self.retrieval_top_k:
+            raise ConfigError("retrieval_candidates must be >= retrieval_top_k")
         if self.env == "prod" and self.llm_provider == "fake":
             raise ConfigError("llm_provider='fake' is not allowed when env='prod'")
         return self

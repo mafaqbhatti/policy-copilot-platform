@@ -63,10 +63,19 @@ class DoneUsage(BaseModel):
 RunStatus = Literal["completed", "error", "cancelled", "blocked"]
 
 
+class CitationInfo(BaseModel):
+    number: int
+    chunk_id: str
+    source: str
+    title: str
+    heading: str
+
+
 class DoneEvent(_Base):
     type: Literal["done"] = "done"
     status: RunStatus
     usage: DoneUsage = Field(default_factory=DoneUsage)
+    citations: list[CitationInfo] = Field(default_factory=list)
 
 
 Event = Annotated[

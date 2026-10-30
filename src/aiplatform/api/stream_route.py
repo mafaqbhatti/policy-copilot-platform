@@ -3,19 +3,23 @@
 from __future__ import annotations
 
 import uuid
-from typing import Annotated
+from collections.abc import AsyncIterator
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
+from aiplatform.agent.events import Event
 from aiplatform.agent.turn import TurnRunner
 from aiplatform.api.chat import ChatRequest
 from aiplatform.api.context import RequestContext, current_context
+from aiplatform.api.rag import citation_infos, retrieve_context
 from aiplatform.api.sse import sse_frames
 from aiplatform.gateway import ChatParams
 from aiplatform.prompts.composer import build_messages, compose_system_prompt
 from aiplatform.prompts.loader import PromptStore
 from aiplatform.prompts.tenants import TenantConfigProvider
+from aiplatform.retrieval.answer import NO_ANSWER_TEXT
 
 router = APIRouter(prefix="/v1")
 
@@ -36,7 +40,19 @@ async def chat_stream(
     runner: TurnRunner = state.turn_runner
 
     composed = compose_system_prompt(store, tenants.get(ctx.tenant_id), settings.default_prompt_id)
-    messages = build_messages(composed, [], body.message)
+    rag = await retrieve_context(state, ctx, body.message)
+    conversation_id = body.conversation_id or uuid.uuid4().hex
+    if rag is not None and not rag.answerable:
+        canned = runner.canned(
+            ctx, conversation_id, NO_ANSWER_TEXT, prompt_attributes=composed.trace_attributes()
+        )
+        return _response(canned, settings)
+    messages = build_messages(
+        composed,
+        [],
+        body.message,
+        untrusted=[m.content for m in rag.context_messages] if rag else (),
+    )
     params = ChatParams(
         model=settings.model_for_tier("standard"),
         timeout_s=settings.llm_timeout_s,
@@ -44,12 +60,17 @@ async def chat_stream(
     )
     events = runner.stream(
         ctx,
-        body.conversation_id or uuid.uuid4().hex,
+        conversation_id,
         messages,
         None,
         params,
         prompt_attributes=composed.trace_attributes(),
+        citations=citation_infos(rag),
     )
+    return _response(events, settings)
+
+
+def _response(events: AsyncIterator[Event], settings: Any) -> StreamingResponse:
     return StreamingResponse(
         sse_frames(
             events,

@@ -11,7 +11,15 @@ import time
 import uuid
 from collections.abc import AsyncIterator, Sequence
 
-from aiplatform.agent.events import DoneEvent, DoneUsage, ErrorEvent, Event, RunStatus
+from aiplatform.agent.events import (
+    CitationInfo,
+    DoneEvent,
+    DoneUsage,
+    ErrorEvent,
+    Event,
+    RunStatus,
+    TokenEvent,
+)
 from aiplatform.agent.run_store import RunRecord, RunStore
 from aiplatform.agent.stream import Emitter, GenerationResult, GenerationStream
 from aiplatform.api.context import RequestContext
@@ -52,6 +60,7 @@ class TurnRunner:
         params: ChatParams,
         *,
         prompt_attributes: dict[str, str] | None = None,
+        citations: Sequence[CitationInfo] = (),
     ) -> AsyncIterator[Event]:
         run_id = uuid.uuid4().hex
         await self._runs.create(
@@ -110,6 +119,50 @@ class TurnRunner:
                     total_tokens=result.usage.total_tokens,
                     cost_estimate_usd=result.cost_estimate_usd,
                 ),
+                citations=list(citations) if result.state == "completed" else [],
+            )
+
+    async def canned(
+        self,
+        ctx: RequestContext,
+        conversation_id: str,
+        text: str,
+        *,
+        prompt_attributes: dict[str, str] | None = None,
+    ) -> AsyncIterator[Event]:
+        """A fixed reply with no model call (e.g. "I don't know"): still a persisted run."""
+        run_id = uuid.uuid4().hex
+        await self._runs.create(
+            RunRecord(
+                run_id=run_id,
+                tenant_id=ctx.tenant_id,
+                user_id=ctx.user_id,
+                conversation_id=conversation_id,
+                prompt_hash=(prompt_attributes or {}).get("prompt.hash", ""),
+            )
+        )
+        result = GenerationResult(state="completed", text=text, complete=True, provider="none")
+        emitter = Emitter(run_id)
+        started = time.monotonic()
+        with self._obs.span(
+            "chat.turn",
+            {
+                "trace_id": ctx.trace_id,
+                "tenant_id": ctx.tenant_id,
+                "run_id": run_id,
+                "canned": True,
+            },
+        ):
+            yield TokenEvent(run_id=run_id, seq=emitter.next_seq(), text=text)
+            persisted = await self._persist(ctx, run_id, result)
+            self._record_generation(
+                ctx, run_id, result, prompt_attributes or {}, (time.monotonic() - started) * 1000.0
+            )
+            yield DoneEvent(
+                run_id=run_id,
+                seq=emitter.next_seq(),
+                status="completed" if persisted else "error",
+                usage=DoneUsage(),
             )
 
     def _record_generation(

@@ -36,6 +36,7 @@ from aiplatform.gateway.types import (
     ToolSpec,
     Usage,
 )
+from aiplatform.textutil import tokenize
 
 FailureKind = Literal["timeout", "rate_limit", "server_error", "bad_request"]
 EMBED_DIM = 64
@@ -69,7 +70,9 @@ class FakeLLMProvider:
         script: Sequence[FakeStep] | None = None,
         *,
         price_table: PriceTable | None = None,
+        embed_dim: int = EMBED_DIM,
     ) -> None:
+        self._embed_dim = embed_dim
         self._script: deque[FakeStep] = deque(script or [])
         self.calls: list[dict[str, Any]] = []
         self.cancelled_streams = 0
@@ -241,7 +244,7 @@ class FakeLLMProvider:
     async def embed(
         self, texts: Sequence[str], *, model: str, timeout_s: float = 30.0
     ) -> EmbeddingResponse:
-        vectors = [fake_embedding(t) for t in texts]
+        vectors = [fake_embedding(t, self._embed_dim) for t in texts]
         return EmbeddingResponse(
             vectors=vectors,
             usage=Usage(prompt_tokens=sum(_approx_tokens(t) for t in texts)),
@@ -255,7 +258,7 @@ class FakeLLMProvider:
 def fake_embedding(text: str, dim: int = EMBED_DIM) -> list[float]:
     """Deterministic bag-of-words hashing embedding (L2-normalised). Test-only."""
     vec = [0.0] * dim
-    for token in re.findall(r"[a-z0-9]+", text.lower()):
+    for token in tokenize(text):
         digest = hashlib.sha256(token.encode()).digest()
         idx = int.from_bytes(digest[:4], "big") % dim
         sign = 1.0 if digest[4] % 2 == 0 else -1.0
