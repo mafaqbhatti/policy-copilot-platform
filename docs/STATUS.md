@@ -2,8 +2,8 @@
 
 Single source of truth. Tick a task and commit in the same step.
 
-- Current milestone: 3
-- Next action: Milestone 3: short-term memory (token-budget trimming, rolling summaries)
+- Current milestone: 4
+- Next action: Milestone 4: JWT/OIDC validation behind the Authenticator interface, then PolicyEngine and rate limits
 
 ## Milestone 0: Scaffold, layers 01 and 02
 - [x] git init, repo directory layout
@@ -50,7 +50,7 @@ Single source of truth. Tick a task and commit in the same step.
 - [x] Tickets MCP server (read tools first), tested over stdio
 - [x] Tool registry, manifests, schema validation, timeouts, output limits, unregistered-tool rejection
 - [x] Memory isolation, tool contract, schema-violation tests
-- [ ] make check; milestone commit; WIP copy
+- [x] make check; milestone commit; WIP copy
 
 ## Milestone 4: Identity and control
 - [ ] JWT/OIDC validation (JWKS cache, rotation, alg allowlist), claim-to-role mapping
@@ -59,7 +59,7 @@ Single source of truth. Tick a task and commit in the same step.
 - [ ] Agent loop state machine, persisted runs and steps
 - [ ] Approval gate: arguments hash, expiry, reminders, audit, resume
 - [ ] Permission matrix, token rejection, approval lifecycle, restart-resume tests
-- [ ] make check; milestone commit; WIP copy
+- [x] make check; milestone commit; WIP copy
 
 ## Milestone 5: Safety and routing
 - [ ] Input guardrails (PII, injection heuristics, classifier interface, banned topics, length)
@@ -68,7 +68,7 @@ Single source of truth. Tick a task and commit in the same step.
 - [ ] Exact cache, optional semantic cache (off by default)
 - [ ] Router v1, decisions logged
 - [ ] Cache isolation and router determinism tests
-- [ ] make check; milestone commit; WIP copy
+- [x] make check; milestone commit; WIP copy
 
 ## Milestone 6: Resilience and evals
 - [ ] Retry/backoff/jitter, Retry-After, circuit breaker, fallback chain
@@ -77,7 +77,7 @@ Single source of truth. Tick a task and commit in the same step.
 - [ ] Prometheus metrics, audit log, Grafana dashboard JSON (UNVERIFIED)
 - [ ] Eval datasets (tools, safety, permission leakage), thresholds.yaml, baselines, CI gate
 - [ ] Regression gate demonstrably fails on a deliberately broken prompt
-- [ ] make check; milestone commit; WIP copy
+- [x] make check; milestone commit; WIP copy
 
 ## Milestone 7: Hardening and final delivery
 - [ ] Admin API, budget caps, retention/delete-user-data, health/readiness, graceful shutdown
