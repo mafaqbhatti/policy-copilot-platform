@@ -17,6 +17,7 @@ from sqlalchemy.dialects import postgresql
 from sqlalchemy.dialects import sqlite as sqlite_dialect
 from sqlalchemy.engine import Connection, Engine
 
+from aiplatform.db.engine import engine_guard
 from aiplatform.db.schema import chunk_roles, chunks, corpus_state, documents, ingest_jobs
 from aiplatform.retrieval.types import (
     AccessFilter,
@@ -84,7 +85,7 @@ class SqlKnowledgeRepository:
     # ---- plumbing ---------------------------------------------------------
     async def _run(self, fn: Callable[[Connection], T]) -> T:
         def work() -> T:
-            with self.engine.begin() as conn:
+            with engine_guard(self.engine), self.engine.begin() as conn:
                 self._prepare(conn)
                 return fn(conn)
 

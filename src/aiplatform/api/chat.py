@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from aiplatform.agent.events import CitationInfo
 from aiplatform.api.context import RequestContext, current_context
+from aiplatform.api.memory_hooks import prepare_memory, record_turn
 from aiplatform.api.rag import citation_infos, retrieve_context
 from aiplatform.gateway import ChatParams
 from aiplatform.gateway.base import LLMClient
@@ -88,14 +89,23 @@ async def chat(
     tenants: TenantConfigProvider = state.tenant_configs
 
     composed = compose_system_prompt(store, tenants.get(ctx.tenant_id), settings.default_prompt_id)
+    conversation_id = body.conversation_id or uuid.uuid4().hex
+    mem = await prepare_memory(state, ctx, conversation_id, body.message)
     rag = await retrieve_context(state, ctx, body.message)
     if rag is not None and not rag.answerable:
-        return _canned_response(state, ctx, body, composed.trace_attributes(), rag.retrieval_id)
+        canned = _canned_response(
+            state, ctx, body, conversation_id, composed.trace_attributes(), rag.retrieval_id
+        )
+        await record_turn(state, ctx, conversation_id, canned.run_id, body.message, canned.message)
+        return canned
     messages = build_messages(
         composed,
-        [],
+        mem.history if mem else [],
         body.message,
-        untrusted=[m.content for m in rag.context_messages] if rag else (),
+        untrusted=[
+            *(mem.untrusted if mem else []),
+            *([m.content for m in rag.context_messages] if rag else []),
+        ],
     )
     params = ChatParams(
         model=settings.model_for_tier("standard"),
@@ -124,9 +134,10 @@ async def chat(
             cost_estimate_usd=resp.cost_estimate_usd,
         )
     )
+    await record_turn(state, ctx, conversation_id, run_id, body.message, resp.message.content)
     return ChatResponse(
         run_id=run_id,
-        conversation_id=body.conversation_id or uuid.uuid4().hex,
+        conversation_id=conversation_id,
         message=resp.message.content,
         provider=resp.provider,
         model=resp.model,
@@ -150,6 +161,7 @@ def _canned_response(
     state: Any,
     ctx: RequestContext,
     body: ChatRequest,
+    conversation_id: str,
     attrs: dict[str, str],
     retrieval_id: str,
 ) -> ChatResponse:
@@ -169,7 +181,7 @@ def _canned_response(
     )
     return ChatResponse(
         run_id=run_id,
-        conversation_id=body.conversation_id or uuid.uuid4().hex,
+        conversation_id=conversation_id,
         message=NO_ANSWER_TEXT,
         provider="none",
         model="",

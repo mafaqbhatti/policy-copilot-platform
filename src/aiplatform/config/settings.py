@@ -66,6 +66,18 @@ class Settings(BaseSettings):
     client_write_timeout_s: float = Field(default=30.0, gt=0)
     retract_message: str = "This response was withdrawn because it violated a content policy."
 
+    # Memory (layer 05). Token counts are estimates (chars / chars_per_token), not billing numbers.
+    memory_enabled: bool = True
+    chars_per_token: float = Field(default=4.0, gt=0)
+    memory_history_budget_tokens: int = Field(default=3000, ge=0)
+    memory_summarize: bool = True
+    memory_summary_max_tokens: int = Field(default=300, ge=50)
+    memory_max_facts_in_prompt: int = Field(default=8, ge=0)
+    memory_extract_facts: bool = False  # opt-in: automatically storing facts about people
+    memory_max_facts_per_turn: int = Field(default=3, ge=1)
+    memory_fact_retention_days: int | None = Field(default=365, ge=1)
+    conversation_retention_days: int = Field(default=90, ge=1)
+
     def model_for_tier(self, tier: Tier) -> str:
         return {
             "fast": self.model_fast,

@@ -12,12 +12,15 @@ from aiplatform.agent.stream import GenerationStream
 from aiplatform.agent.turn import TurnRunner
 from aiplatform.api.chat import router as chat_router
 from aiplatform.api.context import Authenticator, DevHeaderAuthenticator, RejectAllAuthenticator
+from aiplatform.api.memory_routes import router as memory_router
 from aiplatform.api.stream_route import router as stream_router
 from aiplatform.config import Settings, get_settings
 from aiplatform.gateway import build_llm_client
 from aiplatform.gateway.base import LLMClient
 from aiplatform.gateway.factory import load_price_table
 from aiplatform.guardrails.base import AllowAllGuard, OutputGuard
+from aiplatform.memory.factory import build_memory
+from aiplatform.memory.service import MemoryService
 from aiplatform.observability.generations import GenerationRecorder
 from aiplatform.observability.tracing import Observability
 from aiplatform.observability.usage import InMemoryUsageRecorder, UsageRecorder
@@ -41,6 +44,7 @@ def create_app(
     output_guard: OutputGuard | None = None,
     generations: GenerationRecorder | None = None,
     knowledge: KnowledgeRepository | None = None,
+    memory: MemoryService | None = None,
 ) -> FastAPI:
     """Build the app. Bad configuration raises here, so the process fails fast at startup."""
     settings = settings or get_settings()
@@ -49,6 +53,9 @@ def create_app(
     observability = obs or Observability()
     runs = run_store or InMemoryRunStore()
     usage_recorder = usage or InMemoryUsageRecorder()
+    if memory is None and settings.memory_enabled:
+        memory = build_memory(settings, llm_client)
+    app.state.memory = memory
 
     app.state.settings = settings
     app.state.llm = llm_client
@@ -86,6 +93,7 @@ def create_app(
         usage_recorder,
         observability,
         generations,
+        sink=memory,
     )
     if authenticator is None:
         authenticator = (
@@ -109,4 +117,5 @@ def create_app(
 
     app.include_router(chat_router)
     app.include_router(stream_router)
+    app.include_router(memory_router)
     return app

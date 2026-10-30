@@ -84,4 +84,84 @@ corpus_state = sa.Table(
     sa.PrimaryKeyConstraint("tenant_id"),
 )
 
-TENANT_TABLES = ("documents", "chunks", "chunk_roles", "ingest_jobs", "corpus_state")
+conversations = sa.Table(
+    "conversations",
+    metadata,
+    sa.Column("tenant_id", sa.String(64), nullable=False),
+    sa.Column("conversation_id", sa.String(64), nullable=False),
+    sa.Column("user_id", sa.String(64), nullable=False),
+    sa.Column("summary", sa.Text, nullable=False, server_default=""),
+    sa.Column("summarized_upto", sa.Integer, nullable=False, server_default="0"),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+    sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+    sa.PrimaryKeyConstraint("tenant_id", "conversation_id"),
+)
+sa.Index("ix_conversations_user", conversations.c.tenant_id, conversations.c.user_id)
+
+conversation_messages = sa.Table(
+    "conversation_messages",
+    metadata,
+    sa.Column("tenant_id", sa.String(64), nullable=False),
+    sa.Column("conversation_id", sa.String(64), nullable=False),
+    sa.Column("seq", sa.Integer, nullable=False),
+    sa.Column("role", sa.String(16), nullable=False),
+    sa.Column("content", sa.Text, nullable=False),
+    sa.Column("tool_calls", sa.JSON, nullable=False),
+    sa.Column("tool_call_id", sa.String(128), nullable=True),
+    sa.Column("name", sa.String(128), nullable=True),
+    sa.Column("run_id", sa.String(64), nullable=False, server_default=""),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+    sa.PrimaryKeyConstraint("tenant_id", "conversation_id", "seq"),
+    sa.ForeignKeyConstraint(
+        ["tenant_id", "conversation_id"],
+        ["conversations.tenant_id", "conversations.conversation_id"],
+        ondelete="CASCADE",
+    ),
+)
+
+memory_facts = sa.Table(
+    "memory_facts",
+    metadata,
+    sa.Column("tenant_id", sa.String(64), nullable=False),
+    sa.Column("fact_id", sa.String(64), nullable=False),
+    sa.Column("scope", sa.String(16), nullable=False),  # "user" | "tenant"
+    sa.Column("user_id", sa.String(64), nullable=False, server_default=""),  # "" for tenant scope
+    sa.Column("text", sa.Text, nullable=False),
+    sa.Column("source", sa.String(16), nullable=False),  # "user" | "extractor" | "admin"
+    sa.Column("source_conversation_id", sa.String(64), nullable=False, server_default=""),
+    sa.Column("source_run_id", sa.String(64), nullable=False, server_default=""),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+    sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+    sa.Column("expires_at", sa.DateTime(timezone=True), nullable=True),
+    sa.PrimaryKeyConstraint("tenant_id", "fact_id"),
+)
+sa.Index("ix_memory_facts_owner", memory_facts.c.tenant_id, memory_facts.c.user_id)
+
+tickets = sa.Table(
+    "tickets",
+    metadata,
+    sa.Column("tenant_id", sa.String(64), nullable=False),
+    sa.Column("ticket_id", sa.String(64), nullable=False),
+    sa.Column("title", sa.String(200), nullable=False),
+    sa.Column("description", sa.Text, nullable=False, server_default=""),
+    sa.Column("status", sa.String(16), nullable=False),  # open | in_progress | closed
+    sa.Column("priority", sa.String(16), nullable=False),  # low | normal | high
+    sa.Column("requester_id", sa.String(64), nullable=False),
+    sa.Column("assignee_id", sa.String(64), nullable=True),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+    sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+    sa.PrimaryKeyConstraint("tenant_id", "ticket_id"),
+)
+sa.Index("ix_tickets_requester", tickets.c.tenant_id, tickets.c.requester_id)
+
+TENANT_TABLES = (
+    "documents",
+    "chunks",
+    "chunk_roles",
+    "ingest_jobs",
+    "corpus_state",
+    "conversations",
+    "conversation_messages",
+    "memory_facts",
+    "tickets",
+)

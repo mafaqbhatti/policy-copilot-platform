@@ -13,6 +13,7 @@ from aiplatform.agent.events import Event
 from aiplatform.agent.turn import TurnRunner
 from aiplatform.api.chat import ChatRequest
 from aiplatform.api.context import RequestContext, current_context
+from aiplatform.api.memory_hooks import prepare_memory
 from aiplatform.api.rag import citation_infos, retrieve_context
 from aiplatform.api.sse import sse_frames
 from aiplatform.gateway import ChatParams
@@ -40,18 +41,26 @@ async def chat_stream(
     runner: TurnRunner = state.turn_runner
 
     composed = compose_system_prompt(store, tenants.get(ctx.tenant_id), settings.default_prompt_id)
-    rag = await retrieve_context(state, ctx, body.message)
     conversation_id = body.conversation_id or uuid.uuid4().hex
+    mem = await prepare_memory(state, ctx, conversation_id, body.message)
+    rag = await retrieve_context(state, ctx, body.message)
     if rag is not None and not rag.answerable:
         canned = runner.canned(
-            ctx, conversation_id, NO_ANSWER_TEXT, prompt_attributes=composed.trace_attributes()
+            ctx,
+            conversation_id,
+            NO_ANSWER_TEXT,
+            prompt_attributes=composed.trace_attributes(),
+            user_text=body.message,
         )
         return _response(canned, settings)
     messages = build_messages(
         composed,
-        [],
+        mem.history if mem else [],
         body.message,
-        untrusted=[m.content for m in rag.context_messages] if rag else (),
+        untrusted=[
+            *(mem.untrusted if mem else []),
+            *([m.content for m in rag.context_messages] if rag else []),
+        ],
     )
     params = ChatParams(
         model=settings.model_for_tier("standard"),
@@ -66,6 +75,7 @@ async def chat_stream(
         params,
         prompt_attributes=composed.trace_attributes(),
         citations=citation_infos(rag),
+        user_text=body.message,
     )
     return _response(events, settings)
 

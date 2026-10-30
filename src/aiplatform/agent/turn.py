@@ -10,6 +10,7 @@ import asyncio
 import time
 import uuid
 from collections.abc import AsyncIterator, Sequence
+from typing import Protocol
 
 from aiplatform.agent.events import (
     CitationInfo,
@@ -36,6 +37,19 @@ from aiplatform.observability.usage import UsageEntry, UsageRecorder
 log = get_logger("turn")
 
 
+class TurnSink(Protocol):
+    """Receives each finished turn (e.g. conversation memory). Failures never fail the turn."""
+
+    async def record(
+        self,
+        ctx: RequestContext,
+        conversation_id: str,
+        run_id: str,
+        user_text: str,
+        assistant_text: str,
+    ) -> None: ...
+
+
 class TurnRunner:
     def __init__(
         self,
@@ -44,7 +58,9 @@ class TurnRunner:
         usage: UsageRecorder,
         obs: Observability,
         generations: GenerationRecorder | None = None,
+        sink: TurnSink | None = None,
     ) -> None:
+        self._sink = sink
         self._generations: GenerationRecorder = generations or NullGenerationRecorder()
         self._gen = generation
         self._runs = runs
@@ -61,6 +77,7 @@ class TurnRunner:
         *,
         prompt_attributes: dict[str, str] | None = None,
         citations: Sequence[CitationInfo] = (),
+        user_text: str | None = None,
     ) -> AsyncIterator[Event]:
         run_id = uuid.uuid4().hex
         await self._runs.create(
@@ -94,6 +111,8 @@ class TurnRunner:
                     yield event
             finally:
                 persisted = await self._persist(ctx, run_id, result)
+                if persisted:
+                    await self._sink_turn(ctx, conversation_id, run_id, user_text, result)
                 self._record_generation(
                     ctx,
                     run_id,
@@ -129,6 +148,7 @@ class TurnRunner:
         text: str,
         *,
         prompt_attributes: dict[str, str] | None = None,
+        user_text: str | None = None,
     ) -> AsyncIterator[Event]:
         """A fixed reply with no model call (e.g. "I don't know"): still a persisted run."""
         run_id = uuid.uuid4().hex
@@ -155,6 +175,8 @@ class TurnRunner:
         ):
             yield TokenEvent(run_id=run_id, seq=emitter.next_seq(), text=text)
             persisted = await self._persist(ctx, run_id, result)
+            if persisted:
+                await self._sink_turn(ctx, conversation_id, run_id, user_text, result)
             self._record_generation(
                 ctx, run_id, result, prompt_attributes or {}, (time.monotonic() - started) * 1000.0
             )
@@ -164,6 +186,27 @@ class TurnRunner:
                 status="completed" if persisted else "error",
                 usage=DoneUsage(),
             )
+
+    async def _sink_turn(
+        self,
+        ctx: RequestContext,
+        conversation_id: str,
+        run_id: str,
+        user_text: str | None,
+        result: GenerationResult,
+    ) -> None:
+        """Record completed turns, and cancelled ones with the partial text the user saw.
+        Errors and blocked runs are not added to conversation history."""
+        if self._sink is None or user_text is None or not result.text:
+            return
+        if result.state not in {"completed", "cancelled", "running"}:
+            return
+        try:
+            await asyncio.shield(
+                self._sink.record(ctx, conversation_id, run_id, user_text, result.text)
+            )
+        except Exception:
+            log.exception("turn sink failed", extra={"run_id": run_id})
 
     def _record_generation(
         self,

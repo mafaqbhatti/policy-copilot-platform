@@ -45,8 +45,8 @@ Single source of truth. Tick a task and commit in the same step.
 - [x] make check; milestone commit; WIP copy
 
 ## Milestone 3: Context and tools
-- [ ] Short-term memory: token-budget trimming, rolling summaries
-- [ ] Long-term memory: scoped facts, provenance, list/edit/hard-delete, retention
+- [x] Short-term memory: token-budget trimming, rolling summaries
+- [x] Long-term memory: scoped facts, provenance, list/edit/hard-delete, retention
 - [ ] Tickets MCP server (read tools first), tested over stdio
 - [ ] Tool registry, manifests, schema validation, timeouts, output limits, unregistered-tool rejection
 - [ ] Memory isolation, tool contract, schema-violation tests
