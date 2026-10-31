@@ -11,9 +11,10 @@ from aiplatform.agent.run_store import InMemoryRunStore, RunStore
 from aiplatform.agent.stream import GenerationStream
 from aiplatform.agent.turn import TurnRunner
 from aiplatform.api.chat import router as chat_router
-from aiplatform.api.context import Authenticator, DevHeaderAuthenticator, RejectAllAuthenticator
+from aiplatform.api.context import Authenticator
 from aiplatform.api.memory_routes import router as memory_router
 from aiplatform.api.stream_route import router as stream_router
+from aiplatform.auth.factory import build_authenticator
 from aiplatform.config import Settings, get_settings
 from aiplatform.gateway import build_llm_client
 from aiplatform.gateway.base import LLMClient
@@ -96,11 +97,7 @@ def create_app(
         sink=memory,
     )
     if authenticator is None:
-        authenticator = (
-            RejectAllAuthenticator()
-            if settings.env == "prod"
-            else DevHeaderAuthenticator(env=settings.env)
-        )
+        authenticator = build_authenticator(settings)
     app.state.authenticator = authenticator
 
     @app.get("/healthz")

@@ -53,13 +53,13 @@ Single source of truth. Tick a task and commit in the same step.
 - [x] make check; milestone commit; WIP copy
 
 ## Milestone 4: Identity and control
-- [ ] JWT/OIDC validation (JWKS cache, rotation, alg allowlist), claim-to-role mapping
+- [x] JWT/OIDC validation (JWKS cache, rotation, alg allowlist), claim-to-role mapping
 - [ ] PolicyEngine (deny by default, YAML), rate limits and quotas
 - [ ] Write and destructive tickets tools enabled
 - [ ] Agent loop state machine, persisted runs and steps
 - [ ] Approval gate: arguments hash, expiry, reminders, audit, resume
 - [ ] Permission matrix, token rejection, approval lifecycle, restart-resume tests
-- [x] make check; milestone commit; WIP copy
+- [ ] make check; milestone commit; WIP copy
 
 ## Milestone 5: Safety and routing
 - [ ] Input guardrails (PII, injection heuristics, classifier interface, banned topics, length)
@@ -68,7 +68,7 @@ Single source of truth. Tick a task and commit in the same step.
 - [ ] Exact cache, optional semantic cache (off by default)
 - [ ] Router v1, decisions logged
 - [ ] Cache isolation and router determinism tests
-- [x] make check; milestone commit; WIP copy
+- [ ] make check; milestone commit; WIP copy
 
 ## Milestone 6: Resilience and evals
 - [ ] Retry/backoff/jitter, Retry-After, circuit breaker, fallback chain
@@ -77,7 +77,7 @@ Single source of truth. Tick a task and commit in the same step.
 - [ ] Prometheus metrics, audit log, Grafana dashboard JSON (UNVERIFIED)
 - [ ] Eval datasets (tools, safety, permission leakage), thresholds.yaml, baselines, CI gate
 - [ ] Regression gate demonstrably fails on a deliberately broken prompt
-- [x] make check; milestone commit; WIP copy
+- [ ] make check; milestone commit; WIP copy
 
 ## Milestone 7: Hardening and final delivery
 - [ ] Admin API, budget caps, retention/delete-user-data, health/readiness, graceful shutdown

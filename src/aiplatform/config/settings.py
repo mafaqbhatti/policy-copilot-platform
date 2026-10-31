@@ -66,6 +66,21 @@ class Settings(BaseSettings):
     client_write_timeout_s: float = Field(default=30.0, gt=0)
     retract_message: str = "This response was withdrawn because it violated a content policy."
 
+    # Authentication (layer 07). dev_header is for local development only (refused when env=prod).
+    auth_mode: Literal["dev_header", "oidc"] = "dev_header"
+    oidc_issuer: str = ""
+    oidc_audience: str = ""
+    oidc_jwks_url: str = ""
+    oidc_algorithms: tuple[str, ...] = ("RS256", "ES256")
+    oidc_tenant_claim: str = "tenant_id"
+    oidc_roles_claim: str = "roles"
+    oidc_role_map: dict[str, str] | None = None  # external role -> platform role; None = as is
+    oidc_leeway_s: int = Field(default=30, ge=0, le=300)
+    oidc_max_token_lifetime_s: int = Field(default=86400, ge=60)
+    oidc_jwks_ttl_s: float = Field(default=600, gt=0)
+    oidc_jwks_min_refresh_s: float = Field(default=30, ge=0)
+    oidc_jwks_max_stale_s: float = Field(default=3600, gt=0)
+
     # Memory (layer 05). Token counts are estimates (chars / chars_per_token), not billing numbers.
     memory_enabled: bool = True
     chars_per_token: float = Field(default=4.0, gt=0)
@@ -101,6 +116,14 @@ class Settings(BaseSettings):
             )
         if self.retrieval_candidates < self.retrieval_top_k:
             raise ConfigError("retrieval_candidates must be >= retrieval_top_k")
+        if self.auth_mode == "oidc":
+            for name in ("oidc_issuer", "oidc_audience", "oidc_jwks_url"):
+                if not getattr(self, name):
+                    raise ConfigError(f"{name} is required when auth_mode='oidc'")
+            if self.env == "prod" and not self.oidc_jwks_url.startswith("https://"):
+                raise ConfigError("oidc_jwks_url must use https when env='prod'")
+        if self.env == "prod" and self.auth_mode == "dev_header":
+            raise ConfigError("auth_mode='dev_header' is not allowed when env='prod'")
         if self.env == "prod" and self.llm_provider == "fake":
             raise ConfigError("llm_provider='fake' is not allowed when env='prod'")
         return self
