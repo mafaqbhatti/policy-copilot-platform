@@ -78,9 +78,13 @@ def test_provider_errors_map_to_safe_http_errors(kind: str, status: int) -> None
     assert "fake" not in resp.text.lower()
 
 
-def test_prod_rejects_everything_until_oidc_configured() -> None:
+def test_prod_ignores_dev_headers_and_requires_a_bearer_token() -> None:
     settings = Settings(
         env="prod",
+        auth_mode="oidc",
+        oidc_issuer="https://idp.example/realms/acme",
+        oidc_audience="aiplatform",
+        oidc_jwks_url="https://idp.example/realms/acme/jwks",
         llm_provider="litellm",
         model_fast="m1",
         model_standard="m2",
@@ -89,7 +93,18 @@ def test_prod_rejects_everything_until_oidc_configured() -> None:
         prompts_dir=ROOT / "prompts",
     )
     client = TestClient(create_app(settings, llm=FakeLLMProvider()))
-    assert client.post("/v1/chat", json={"message": "hi"}, headers=HEADERS).status_code == 401
+    resp = client.post("/v1/chat", json={"message": "hi"}, headers=HEADERS)
+    assert resp.status_code == 401 and resp.headers["www-authenticate"] == "Bearer"
+    with pytest.raises(ValidationError):  # header auth cannot even be configured in prod
+        Settings(
+            env="prod",
+            auth_mode="dev_header",
+            llm_provider="litellm",
+            model_fast="m1",
+            model_standard="m2",
+            model_strong="m3",
+            embedding_model="e1",
+        )
 
 
 def test_fail_fast_on_bad_config() -> None:
