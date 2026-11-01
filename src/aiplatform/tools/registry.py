@@ -5,8 +5,10 @@ unknown tool -> risk allowed? -> caller role -> argument schema -> backend call 
 -> output size limit. Tool output is untrusted data: callers must pass it through
 `ToolResult` -> `wrap_tool_result` before it reaches the model.
 
-Authorization of write/destructive tools (policy engine, approvals) is Milestone 4; until then
-`allowed_risks` defaults to read-only, so a registered write tool simply cannot run.
+Authorization (policy engine, approvals) happens in the agent executor before this gate. As a
+last line of defence the registry itself refuses a destructive tool unless it is handed an
+`ApprovalProof` matching the exact tool, tenant, caller and arguments. `allowed_risks` defaults
+to read-only; the application enables write and destructive risks explicitly.
 """
 
 from __future__ import annotations
@@ -22,12 +24,14 @@ from aiplatform.gateway.types import ToolSpec
 from aiplatform.observability.logging import get_logger
 from aiplatform.prompts.composer import wrap_untrusted
 from aiplatform.tools.types import (
+    ApprovalProof,
     Risk,
     ToolBackend,
     ToolBackendError,
     ToolIdentity,
     ToolManifest,
     ToolResult,
+    canonical_args_hash,
 )
 
 log = get_logger("tools")
@@ -86,7 +90,12 @@ class ToolRegistry:
 
     # ---- invocation --------------------------------------------------------------
     async def invoke(
-        self, identity: ToolIdentity, name: str, arguments: dict[str, Any]
+        self,
+        identity: ToolIdentity,
+        name: str,
+        arguments: dict[str, Any],
+        *,
+        approval: ApprovalProof | None = None,
     ) -> ToolResult:
         manifest = self._manifests.get(name)
         if manifest is None:
@@ -95,6 +104,10 @@ class ToolRegistry:
             return self._deny(name, "forbidden_risk", identity)
         if not self._role_ok(manifest, identity):
             return self._deny(name, "forbidden_role", identity)
+        if manifest.risk == "destructive" and not self._proof_ok(
+            approval, name, arguments, identity
+        ):
+            return self._deny(name, "approval_required", identity)
         if len(json.dumps(arguments, default=str)) > MAX_ARGUMENT_CHARS:
             return self._deny(name, "invalid_arguments", identity)
         errors = list(self._validators[name].iter_errors(arguments))
@@ -128,6 +141,18 @@ class ToolRegistry:
                 ok=False, tool=name, content=content, error_code="tool_error", truncated=truncated
             )
         return ToolResult(ok=True, tool=name, content=content, truncated=truncated)
+
+    @staticmethod
+    def _proof_ok(
+        proof: ApprovalProof | None, name: str, arguments: dict[str, Any], identity: ToolIdentity
+    ) -> bool:
+        return (
+            proof is not None
+            and proof.tool == name
+            and proof.tenant_id == identity.tenant_id
+            and proof.args_hash
+            == canonical_args_hash(name, arguments, identity.tenant_id, identity.user_id)
+        )
 
     @staticmethod
     def _deny(name: str, code: Any, identity: ToolIdentity) -> ToolResult:

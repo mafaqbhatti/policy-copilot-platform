@@ -14,6 +14,7 @@ ErrorCode = Literal[
     "unknown_tool",
     "invalid_arguments",
     "forbidden_risk",
+    "approval_required",
     "forbidden_role",
     "timeout",
     "backend_error",
@@ -87,3 +88,27 @@ class ToolBackend(Protocol):
     ) -> ToolOutput: ...
 
     async def aclose(self) -> None: ...
+
+
+def canonical_args_hash(tool: str, arguments: dict[str, Any], tenant_id: str, user_id: str) -> str:
+    """Hash binding an approval to the exact tool, arguments, tenant and requesting user."""
+    import hashlib
+    import json
+
+    blob = json.dumps(
+        {"tool": tool, "arguments": arguments, "tenant_id": tenant_id, "user_id": user_id},
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=True,
+    )
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
+class ApprovalProof(BaseModel):
+    """Issued by the approval service after a human approved this exact call. The registry
+    refuses destructive tools without a proof that matches the call being made."""
+
+    approval_id: str
+    tenant_id: str
+    tool: str
+    args_hash: str

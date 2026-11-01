@@ -55,6 +55,12 @@ def _identity(ctx: Context) -> ToolIdentity:
 def build_server(service: TicketService) -> MCPServer:
     server = MCPServer("aiplatform-tickets")
 
+    async def _call(ctx: Context, name: str, arguments: dict[str, Any]) -> str:
+        out = await run_tool(service, name, arguments, _identity(ctx))
+        if out.is_error:
+            raise ToolError(out.content)
+        return out.content
+
     @server.tool(name="tickets_search", description="Search tickets visible to the caller.")
     async def tickets_search(
         ctx: Context,
@@ -77,6 +83,44 @@ def build_server(service: TicketService) -> MCPServer:
         if out.is_error:
             raise ToolError(out.content)
         return out.content
+
+    @server.tool(name="tickets_create", description="Create a ticket for the caller.")
+    async def tickets_create(
+        ctx: Context, title: str, description: str = "", priority: str = "normal"
+    ) -> str:
+        return await _call(
+            ctx,
+            "tickets_create",
+            {"title": title, "description": description, "priority": priority},
+        )
+
+    @server.tool(name="tickets_update", description="Update fields of a ticket.")
+    async def tickets_update(
+        ctx: Context,
+        ticket_id: str,
+        title: str | None = None,
+        description: str | None = None,
+        priority: str | None = None,
+        status: str | None = None,
+        assignee_id: str | None = None,
+    ) -> str:
+        args = {
+            "ticket_id": ticket_id,
+            "title": title,
+            "description": description,
+            "priority": priority,
+            "status": status,
+            "assignee_id": assignee_id,
+        }
+        return await _call(ctx, "tickets_update", {k: v for k, v in args.items() if v is not None})
+
+    @server.tool(name="tickets_close", description="Close a ticket.")
+    async def tickets_close(ctx: Context, ticket_id: str) -> str:
+        return await _call(ctx, "tickets_close", {"ticket_id": ticket_id})
+
+    @server.tool(name="tickets_delete", description="Permanently delete a ticket.")
+    async def tickets_delete(ctx: Context, ticket_id: str) -> str:
+        return await _call(ctx, "tickets_delete", {"ticket_id": ticket_id})
 
     return server
 

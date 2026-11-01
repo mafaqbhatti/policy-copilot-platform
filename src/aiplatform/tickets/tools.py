@@ -7,7 +7,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from aiplatform.tickets.service import MAX_SEARCH_RESULTS, Ticket, TicketService
+from aiplatform.tickets.service import MAX_SEARCH_RESULTS, Ticket, TicketError, TicketService
 from aiplatform.tools.types import ToolBackendError, ToolIdentity, ToolOutput
 
 DESCRIPTION_CHARS = 1500
@@ -57,7 +57,42 @@ async def run_tool(
         )
         payload = {"count": len(found_list), "tickets": [ticket_json(x) for x in found_list]}
         return ToolOutput(content=json.dumps(payload, sort_keys=True))
+    if name in _WRITE_TOOLS:
+        try:
+            return await _run_write(service, name, arguments, identity)
+        except TicketError as exc:
+            return _error(str(exc))
     raise ToolBackendError(f"unknown tool {name!r}")
+
+
+_WRITE_TOOLS = frozenset({"tickets_create", "tickets_update", "tickets_close", "tickets_delete"})
+TOOL_NAMES = ["tickets_get", "tickets_search", *sorted(_WRITE_TOOLS)]
+
+
+async def _run_write(
+    service: TicketService, name: str, arguments: dict[str, Any], identity: ToolIdentity
+) -> ToolOutput:
+    if name == "tickets_create":
+        title, description = arguments.get("title"), arguments.get("description", "")
+        priority = arguments.get("priority", "normal")
+        if not isinstance(title, str) or not isinstance(description, str):
+            return _error("title and description must be strings")
+        if priority not in ("low", "normal", "high"):
+            return _error("invalid priority")
+        created = await service.create_for(identity, title, description, priority=priority)
+        return ToolOutput(content=json.dumps({"ticket": ticket_json(created)}, sort_keys=True))
+    ticket_id = arguments.get("ticket_id")
+    if not isinstance(ticket_id, str) or not ticket_id:
+        return _error("ticket_id is required")
+    if name == "tickets_update":
+        changes = {k: v for k, v in arguments.items() if k != "ticket_id" and v is not None}
+        updated = await service.update(identity, ticket_id, changes)
+        return ToolOutput(content=json.dumps({"ticket": ticket_json(updated)}, sort_keys=True))
+    if name == "tickets_close":
+        closed = await service.close(identity, ticket_id)
+        return ToolOutput(content=json.dumps({"ticket": ticket_json(closed)}, sort_keys=True))
+    await service.delete(identity, ticket_id)
+    return ToolOutput(content=json.dumps({"deleted": ticket_id}))
 
 
 class LocalTicketBackend:
@@ -67,7 +102,7 @@ class LocalTicketBackend:
         self._service = service
 
     async def list_tools(self) -> list[str]:
-        return ["tickets_get", "tickets_search"]
+        return list(TOOL_NAMES)
 
     async def call(
         self, name: str, arguments: dict[str, Any], identity: ToolIdentity, *, timeout_s: float

@@ -55,7 +55,7 @@ Single source of truth. Tick a task and commit in the same step.
 ## Milestone 4: Identity and control
 - [x] JWT/OIDC validation (JWKS cache, rotation, alg allowlist), claim-to-role mapping
 - [x] PolicyEngine (deny by default, YAML), rate limits and quotas
-- [ ] Write and destructive tickets tools enabled
+- [x] Write and destructive tickets tools enabled
 - [ ] Agent loop state machine, persisted runs and steps
 - [ ] Approval gate: arguments hash, expiry, reminders, audit, resume
 - [ ] Permission matrix, token rejection, approval lifecycle, restart-resume tests

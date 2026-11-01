@@ -37,6 +37,14 @@ class Ticket(BaseModel):
     updated_at: datetime
 
 
+class TicketError(Exception):
+    """A tool-level failure with a message that is safe to show the caller."""
+
+
+EDITABLE_BY_REQUESTER = frozenset({"title", "description"})
+EDITABLE_BY_AGENT = frozenset({"title", "description", "priority", "status", "assignee_id"})
+
+
 class TicketService(SqlStore):
     def __init__(
         self,
@@ -131,3 +139,103 @@ class TicketService(SqlStore):
             return [Ticket.model_validate(r._mapping) for r in c.execute(stmt).all()]
 
         return await self._run(identity.tenant_id, work)
+
+    # ---- writes ------------------------------------------------------------------
+    def _is_agent(self, identity: ToolIdentity) -> bool:
+        return bool(identity.roles & self._agent_roles)
+
+    async def create_for(
+        self,
+        identity: ToolIdentity,
+        title: str,
+        description: str = "",
+        *,
+        priority: Priority = "normal",
+    ) -> Ticket:
+        """The requester is always the authenticated caller, never an argument."""
+        if not title.strip():
+            raise TicketError("title is required")
+        return await self.create(
+            identity.tenant_id, identity.user_id, title.strip(), description, priority=priority
+        )
+
+    async def update(
+        self, identity: ToolIdentity, ticket_id: str, changes: dict[str, Any]
+    ) -> Ticket:
+        if not changes:
+            raise TicketError("nothing to update")
+        allowed = EDITABLE_BY_AGENT if self._is_agent(identity) else EDITABLE_BY_REQUESTER
+        if set(changes) - allowed:
+            raise TicketError("not permitted")
+        if "status" in changes and changes["status"] not in ("open", "in_progress"):
+            raise TicketError("use the close tool to close a ticket")
+        if "priority" in changes and changes["priority"] not in ("low", "normal", "high"):
+            raise TicketError("invalid priority")
+        if "title" in changes and not str(changes["title"]).strip():
+            raise TicketError("title is required")
+
+        def work(c: Connection) -> Ticket:
+            row = c.execute(
+                sa.select(t).where(
+                    t.c.tenant_id == identity.tenant_id,
+                    t.c.ticket_id == ticket_id,
+                    self._visible(identity),
+                )
+            ).first()
+            if row is None:
+                raise TicketError("ticket not found")
+            if row.status == "closed":
+                raise TicketError("ticket is closed")
+            values = {k: (str(v)[:200] if k == "title" else v) for k, v in changes.items()}
+            values["updated_at"] = datetime.now(UTC)
+            c.execute(
+                sa.update(t)
+                .where(t.c.tenant_id == identity.tenant_id, t.c.ticket_id == ticket_id)
+                .values(**values)
+            )
+            fresh = c.execute(
+                sa.select(t).where(t.c.tenant_id == identity.tenant_id, t.c.ticket_id == ticket_id)
+            ).one()
+            return Ticket.model_validate(fresh._mapping)
+
+        return await self._run(identity.tenant_id, work)
+
+    async def close(self, identity: ToolIdentity, ticket_id: str) -> Ticket:
+        def work(c: Connection) -> Ticket:
+            res = c.execute(
+                sa.update(t)
+                .where(
+                    t.c.tenant_id == identity.tenant_id,
+                    t.c.ticket_id == ticket_id,
+                    self._visible(identity),
+                    t.c.status != "closed",
+                )
+                .values(status="closed", updated_at=datetime.now(UTC))
+            )
+            row = c.execute(
+                sa.select(t).where(
+                    t.c.tenant_id == identity.tenant_id,
+                    t.c.ticket_id == ticket_id,
+                    self._visible(identity),
+                )
+            ).first()
+            if row is None:
+                raise TicketError("ticket not found")
+            if not res.rowcount:
+                raise TicketError("ticket is already closed")  # idempotent re-run is harmless
+            return Ticket.model_validate(row._mapping)
+
+        return await self._run(identity.tenant_id, work)
+
+    async def delete(self, identity: ToolIdentity, ticket_id: str) -> None:
+        if not self._is_agent(identity):
+            raise TicketError("not permitted")
+
+        def work(c: Connection) -> None:
+            res = c.execute(
+                sa.delete(t).where(t.c.tenant_id == identity.tenant_id, t.c.ticket_id == ticket_id)
+            )
+            if not res.rowcount:
+                raise TicketError("ticket not found")
+
+        await self._run(identity.tenant_id, work)

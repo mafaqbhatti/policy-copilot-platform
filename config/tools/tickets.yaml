@@ -1,5 +1,6 @@
 # Platform-owned tool manifests. The tool server never declares risk, roles or limits itself.
-# Milestone 3 registers read tools only; write/destructive tools arrive with approvals (Milestone 4).
+# Write and destructive tools run only through the agent executor: policy decision first, and
+# destructive tools additionally require a human approval proof (see policy/engine.py).
 tools:
   - name: tickets_search
     description: >-
@@ -26,6 +27,87 @@ tools:
   - name: tickets_get
     description: Fetch one support ticket by its id (for example T-1001) if the current user may see it.
     risk: read
+    timeout_s: 10
+    max_output_chars: 4000
+    server: tickets
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: [ticket_id]
+      properties:
+        ticket_id:
+          type: string
+          pattern: "^[A-Za-z0-9_-]{1,64}$"
+  - name: tickets_create
+    description: Create a new support ticket on behalf of the current user.
+    risk: write
+    timeout_s: 10
+    max_output_chars: 4000
+    server: tickets
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: [title]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 4000
+        priority:
+          type: string
+          enum: [low, normal, high]
+  - name: tickets_update
+    description: >-
+      Update a ticket. Requesters may change the title and description of their own open tickets;
+      agents may also change priority, status (open or in_progress) and assignee.
+    risk: write
+    timeout_s: 10
+    max_output_chars: 4000
+    server: tickets
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: [ticket_id]
+      properties:
+        ticket_id:
+          type: string
+          pattern: "^[A-Za-z0-9_-]{1,64}$"
+        title:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          maxLength: 4000
+        priority:
+          type: string
+          enum: [low, normal, high]
+        status:
+          type: string
+          enum: [open, in_progress]
+        assignee_id:
+          type: string
+          pattern: "^[A-Za-z0-9_.@-]{1,64}$"
+  - name: tickets_close
+    description: Close a ticket. Requires human approval.
+    risk: destructive
+    timeout_s: 10
+    max_output_chars: 4000
+    server: tickets
+    input_schema:
+      type: object
+      additionalProperties: false
+      required: [ticket_id]
+      properties:
+        ticket_id:
+          type: string
+          pattern: "^[A-Za-z0-9_-]{1,64}$"
+  - name: tickets_delete
+    description: Permanently delete a ticket. Requires human approval.
+    risk: destructive
     timeout_s: 10
     max_output_chars: 4000
     server: tickets

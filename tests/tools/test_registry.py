@@ -11,10 +11,12 @@ from pydantic import ValidationError
 from aiplatform.tools.manifest import load_manifests
 from aiplatform.tools.registry import RegistryError, ToolRegistry, wrap_tool_result
 from aiplatform.tools.types import (
+    ApprovalProof,
     ToolBackendError,
     ToolIdentity,
     ToolManifest,
     ToolOutput,
+    canonical_args_hash,
 )
 from tests.tools.conftest import ALICE, INJECTION
 
@@ -227,7 +229,64 @@ def test_manifest_validation() -> None:
         manifest(risk="admin")
 
 
-def test_shipped_manifests_load_and_are_read_only() -> None:
+def test_shipped_manifests_and_risk_levels() -> None:
     manifests = load_manifests(ROOT / "config" / "tools" / "tickets.yaml")
-    assert {m.name for m in manifests} == {"tickets_search", "tickets_get"}
-    assert all(m.risk == "read" for m in manifests)
+    risks = {m.name: m.risk for m in manifests}
+    assert risks == {
+        "tickets_search": "read",
+        "tickets_get": "read",
+        "tickets_create": "write",
+        "tickets_update": "write",
+        "tickets_close": "destructive",
+        "tickets_delete": "destructive",
+    }
+
+
+async def test_destructive_tool_needs_a_matching_approval_proof() -> None:
+    backend = RecordingBackend(serves=["tickets_delete"])
+    reg = registry_with(
+        backend,
+        manifest("tickets_delete", risk="destructive"),
+        allowed=("read", "write", "destructive"),
+    )
+    args = {"ticket_id": "T-1"}
+    good = ApprovalProof(
+        approval_id="a1",
+        tenant_id="acme",
+        tool="tickets_delete",
+        args_hash=canonical_args_hash("tickets_delete", args, "acme", "alice"),
+    )
+    no_proof = await reg.invoke(ALICE, "tickets_delete", args)
+    assert no_proof.error_code == "approval_required"
+    bad_proofs = [
+        good.model_copy(update={"tool": "tickets_close"}),
+        good.model_copy(update={"tenant_id": "globex"}),
+        good.model_copy(update={"args_hash": "0" * 64}),
+        good.model_copy(  # hash of different arguments (a swapped target)
+            update={
+                "args_hash": canonical_args_hash(
+                    "tickets_delete", {"ticket_id": "T-2"}, "acme", "alice"
+                )
+            }
+        ),
+        good.model_copy(  # hash issued to another requester
+            update={"args_hash": canonical_args_hash("tickets_delete", args, "acme", "bob")}
+        ),
+    ]
+    for proof in bad_proofs:
+        res = await reg.invoke(ALICE, "tickets_delete", args, approval=proof)
+        assert res.error_code == "approval_required"
+    assert backend.calls == []
+    assert (await reg.invoke(ALICE, "tickets_delete", args, approval=good)).ok
+    assert len(backend.calls) == 1
+    # A proof for T-1 cannot be replayed for other arguments.
+    other = await reg.invoke(ALICE, "tickets_delete", {"ticket_id": "T-2"}, approval=good)
+    assert other.error_code == "approval_required" and len(backend.calls) == 1
+
+
+def test_args_hash_is_canonical() -> None:
+    a = canonical_args_hash("t", {"a": 1, "b": [1, 2]}, "acme", "u")
+    b = canonical_args_hash("t", {"b": [1, 2], "a": 1}, "acme", "u")
+    assert a == b and len(a) == 64
+    assert a != canonical_args_hash("t", {"a": 1, "b": [2, 1]}, "acme", "u")
+    assert a != canonical_args_hash("t", {"a": 1, "b": [1, 2]}, "globex", "u")
