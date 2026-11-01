@@ -82,5 +82,8 @@ def create_postgres_schema(
                 )
             )
             conn.execute(sa.text(f"GRANT SELECT, INSERT, UPDATE, DELETE ON {table} TO {APP_ROLE}"))
+        # The audit log is append-only for the application role (the table owner can still alter
+        # it; protect that role separately in production).
+        conn.execute(sa.text(f"REVOKE UPDATE, DELETE ON audit_log FROM {APP_ROLE}"))
         if schema:
             conn.execute(sa.text(f"GRANT USAGE ON SCHEMA {schema} TO {APP_ROLE}"))

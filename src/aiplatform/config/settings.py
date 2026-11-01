@@ -81,6 +81,14 @@ class Settings(BaseSettings):
     oidc_jwks_min_refresh_s: float = Field(default=30, ge=0)
     oidc_jwks_max_stale_s: float = Field(default=3600, gt=0)
 
+    # Rate limits and quotas (layer 07). Rate limits are per process (see STATUS.md).
+    rate_limit_per_min: float = Field(default=60, gt=0)
+    rate_limit_burst: int = Field(default=20, ge=1)
+    tenant_rate_limit_per_min: float = Field(default=600, gt=0)
+    tenant_rate_limit_burst: int = Field(default=100, ge=1)
+    daily_token_quota: int = Field(default=200_000, ge=0)  # per user per UTC day; 0 disables
+    policy_path: Path = Path("config/policy.yaml")
+
     # Memory (layer 05). Token counts are estimates (chars / chars_per_token), not billing numbers.
     memory_enabled: bool = True
     chars_per_token: float = Field(default=4.0, gt=0)

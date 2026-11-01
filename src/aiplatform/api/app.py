@@ -20,6 +20,8 @@ from aiplatform.gateway import build_llm_client
 from aiplatform.gateway.base import LLMClient
 from aiplatform.gateway.factory import load_price_table
 from aiplatform.guardrails.base import AllowAllGuard, OutputGuard
+from aiplatform.limits.factory import build_limits
+from aiplatform.limits.service import LimitsService
 from aiplatform.memory.factory import build_memory
 from aiplatform.memory.service import MemoryService
 from aiplatform.observability.generations import GenerationRecorder
@@ -46,6 +48,7 @@ def create_app(
     generations: GenerationRecorder | None = None,
     knowledge: KnowledgeRepository | None = None,
     memory: MemoryService | None = None,
+    limits: LimitsService | None = None,
 ) -> FastAPI:
     """Build the app. Bad configuration raises here, so the process fails fast at startup."""
     settings = settings or get_settings()
@@ -57,6 +60,8 @@ def create_app(
     if memory is None and settings.memory_enabled:
         memory = build_memory(settings, llm_client)
     app.state.memory = memory
+    limits = limits or build_limits(settings)
+    app.state.limits = limits
 
     app.state.settings = settings
     app.state.llm = llm_client
@@ -95,6 +100,7 @@ def create_app(
         observability,
         generations,
         sink=memory,
+        limits=limits,
     )
     if authenticator is None:
         authenticator = build_authenticator(settings)

@@ -12,7 +12,8 @@ from fastapi.responses import StreamingResponse
 from aiplatform.agent.events import Event
 from aiplatform.agent.turn import TurnRunner
 from aiplatform.api.chat import ChatRequest
-from aiplatform.api.context import RequestContext, current_context
+from aiplatform.api.context import RequestContext
+from aiplatform.api.limits_dep import limited_context
 from aiplatform.api.memory_hooks import prepare_memory
 from aiplatform.api.rag import citation_infos, retrieve_context
 from aiplatform.api.sse import sse_frames
@@ -29,7 +30,7 @@ router = APIRouter(prefix="/v1")
 async def chat_stream(
     body: ChatRequest,
     request: Request,
-    ctx: Annotated[RequestContext, Depends(current_context)],
+    ctx: Annotated[RequestContext, Depends(limited_context)],
 ) -> StreamingResponse:
     state = request.app.state
     settings = state.settings

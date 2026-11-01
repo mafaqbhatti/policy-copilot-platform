@@ -9,7 +9,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from aiplatform.agent.events import CitationInfo
-from aiplatform.api.context import RequestContext, current_context
+from aiplatform.api.context import RequestContext
+from aiplatform.api.limits_dep import limited_context
 from aiplatform.api.memory_hooks import prepare_memory, record_turn
 from aiplatform.api.rag import citation_infos, retrieve_context
 from aiplatform.gateway import ChatParams
@@ -77,7 +78,7 @@ def _http_error(exc: LLMError) -> HTTPException:
 async def chat(
     body: ChatRequest,
     request: Request,
-    ctx: Annotated[RequestContext, Depends(current_context)],
+    ctx: Annotated[RequestContext, Depends(limited_context)],
 ) -> ChatResponse:
     state = request.app.state
     settings = state.settings
@@ -134,6 +135,8 @@ async def chat(
             cost_estimate_usd=resp.cost_estimate_usd,
         )
     )
+    if state.limits is not None:
+        await state.limits.record(ctx, resp.usage.total_tokens)
     await record_turn(state, ctx, conversation_id, run_id, body.message, resp.message.content)
     return ChatResponse(
         run_id=run_id,

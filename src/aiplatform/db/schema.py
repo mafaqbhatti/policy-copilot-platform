@@ -154,6 +154,37 @@ tickets = sa.Table(
 )
 sa.Index("ix_tickets_requester", tickets.c.tenant_id, tickets.c.requester_id)
 
+usage_counters = sa.Table(
+    "usage_counters",
+    metadata,
+    sa.Column("tenant_id", sa.String(64), nullable=False),
+    sa.Column("user_id", sa.String(64), nullable=False),
+    sa.Column("day", sa.String(10), nullable=False),  # UTC date, YYYY-MM-DD
+    sa.Column("tokens", sa.BigInteger, nullable=False, server_default="0"),
+    sa.Column("requests", sa.Integer, nullable=False, server_default="0"),
+    sa.PrimaryKeyConstraint("tenant_id", "user_id", "day"),
+)
+
+audit_log = sa.Table(
+    "audit_log",
+    metadata,
+    sa.Column("tenant_id", sa.String(64), nullable=False),
+    sa.Column("audit_id", sa.String(64), nullable=False),
+    sa.Column("ts", sa.DateTime(timezone=True), nullable=False),
+    sa.Column("actor_id", sa.String(64), nullable=False),
+    sa.Column("actor_roles", sa.JSON, nullable=False),
+    sa.Column("action", sa.String(64), nullable=False),
+    sa.Column("resource", sa.String(128), nullable=False, server_default=""),
+    sa.Column("decision", sa.String(32), nullable=False),
+    sa.Column("rule_id", sa.String(64), nullable=False, server_default=""),
+    sa.Column("run_id", sa.String(64), nullable=False, server_default=""),
+    sa.Column("args_hash", sa.String(64), nullable=False, server_default=""),
+    sa.Column("trace_id", sa.String(64), nullable=False, server_default=""),
+    sa.Column("detail", sa.JSON, nullable=False),
+    sa.PrimaryKeyConstraint("tenant_id", "audit_id"),
+)
+sa.Index("ix_audit_ts", audit_log.c.tenant_id, audit_log.c.ts)
+
 TENANT_TABLES = (
     "documents",
     "chunks",
@@ -164,4 +195,6 @@ TENANT_TABLES = (
     "conversation_messages",
     "memory_facts",
     "tickets",
+    "usage_counters",
+    "audit_log",
 )

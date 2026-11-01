@@ -1,0 +1,63 @@
+# Authorization policy. Deny by default: anything not allowed here is refused.
+# Evaluation: any matching deny wins; otherwise the FIRST matching allow rule decides.
+# `approval` makes the action wait for a human with one of approver_roles (never the requester
+# when separation_of_duties is true). Destructive tools ALWAYS need approval: when a rule gives
+# none, `default_approval` applies.
+version: 1
+
+role_inheritance:
+  it-agent: [employee]
+  it-admin: [it-agent]
+  hr-staff: [employee]
+
+default_approval:
+  approver_roles: [it-admin]
+  ttl_s: 3600
+  separation_of_duties: true
+
+rules:
+  - id: chat
+    roles: [employee]
+    actions: [chat]
+
+  - id: memory-own
+    roles: [employee]
+    actions: ["memory.*"]
+
+  - id: tools-read
+    roles: [employee]
+    actions: [tool.invoke]
+    resources: [tickets_search, tickets_get]
+
+  - id: tickets-create-update
+    roles: [employee]
+    actions: [tool.invoke]
+    resources: [tickets_create, tickets_update]
+
+  # Closing a ticket needs a second person from the agent team to approve.
+  - id: tickets-close
+    roles: [employee]
+    actions: [tool.invoke]
+    resources: [tickets_close]
+    approval:
+      approver_roles: [it-agent]
+      ttl_s: 3600
+      separation_of_duties: true
+
+  # Deleting is limited to agents and always needs an admin's approval.
+  - id: tickets-delete
+    roles: [it-agent]
+    actions: [tool.invoke]
+    resources: [tickets_delete]
+    approval:
+      approver_roles: [it-admin]
+      ttl_s: 3600
+      separation_of_duties: true
+
+  - id: approvals-review
+    roles: [it-agent]
+    actions: [approval.list, approval.decide]
+
+  - id: audit-read
+    roles: [it-admin]
+    actions: [audit.read]

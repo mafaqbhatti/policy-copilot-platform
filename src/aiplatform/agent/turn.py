@@ -25,6 +25,7 @@ from aiplatform.agent.run_store import RunRecord, RunStore
 from aiplatform.agent.stream import Emitter, GenerationResult, GenerationStream
 from aiplatform.api.context import RequestContext
 from aiplatform.gateway.types import ChatParams, Message, ToolSpec
+from aiplatform.limits.service import LimitsService
 from aiplatform.observability.generations import (
     GenerationRecord,
     GenerationRecorder,
@@ -59,8 +60,10 @@ class TurnRunner:
         obs: Observability,
         generations: GenerationRecorder | None = None,
         sink: TurnSink | None = None,
+        limits: LimitsService | None = None,
     ) -> None:
         self._sink = sink
+        self._limits = limits
         self._generations: GenerationRecorder = generations or NullGenerationRecorder()
         self._gen = generation
         self._runs = runs
@@ -273,6 +276,8 @@ class TurnRunner:
         except Exception:
             log.exception("run persistence failed", extra={"run_id": run_id})
             return False
+        if self._limits is not None:
+            await self._limits.record(ctx, result.usage.total_tokens)
         return True
 
 
