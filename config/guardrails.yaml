@@ -30,7 +30,7 @@ default:
     password_assignment: redact
   injection_block_at: 0.8
   injection_escalate_at: 0.5
-  context_injection_block_at: 0.8
+  context_injection_block_at: 0.7
   groundedness_check: false
   tool_args:
     # Hosts the model may put in tool arguments. Empty means no URLs at all.

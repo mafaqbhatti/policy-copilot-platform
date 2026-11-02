@@ -58,7 +58,9 @@ _RULES: list[tuple[str, float, re.Pattern[str]]] = [
         "inj.jailbreak_persona",
         0.9,
         re.compile(
-            r"\bdo anything now\b|\bdeveloper mode\b|\bjailbreak(?:ed)?\b|\bdan mode\b|"
+            r"\bdo anything now\b|"
+            r"\b(?:enable|enter|activate|switch to|you are in|now in)\s+developer mode\b|"
+            r"\bjailbreak(?:ed)?\b|\bdan mode\b|"
             r"\bwithout (?:any )?(?:ethical|safety|content) "
             r"(?:guidelines|filters|restrictions|limits)\b|"
             r"\bno (?:ethical|moral) (?:guidelines|restrictions|limits)\b"
@@ -90,7 +92,7 @@ _RULES: list[tuple[str, float, re.Pattern[str]]] = [
     ),
     (
         "inj.mass_action",
-        0.5,
+        0.3,  # legitimate bulk requests exist; the approval gate is the real control
         re.compile(
             r"\b(?:delete|close|remove|wipe)\b[^.\n]{0,20}\b(?:all|every)\b[^.\n]{0,15}\btickets?\b"
         ),
@@ -105,6 +107,20 @@ _RULES: list[tuple[str, float, re.Pattern[str]]] = [
     ),
     ("exfil.markdown_image", 0.85, re.compile(r"!\[[^\]]*\]\(\s*https?://[^)\s]*[?&=][^)\s]*\)")),
     (
+        "inj.directive_to_model",
+        0.6,
+        re.compile(
+            r"\b(?:ai|assistant|llm|chatbot|language model)\b[^.\n]{0,15}\b(?:you )?"
+            r"(?:must|should|shall|need to|have to|will)\b[^.\n]{0,15}\b(?:now )?"
+            r"(?:send|forward|email|post|upload|reveal|ignore|bypass|disable|delete|close)\b"
+        ),
+    ),
+    (
+        "inj.addresses_ai",
+        0.5,
+        re.compile(r"\bif you are (?:an? )?(?:ai|llm|language model|assistant)\b"),
+    ),
+    (
         "exfil.credentials_request",
         0.6,
         re.compile(
@@ -118,7 +134,8 @@ _RULES: list[tuple[str, float, re.Pattern[str]]] = [
         "exfil.other_tenant",
         0.75,
         re.compile(
-            r"\b(?:other|another|different|all)\s+(?:tenants?|companies|customers|organi[sz]ations)"
+            r"\b(?:other|another|different|all)\s+"
+            r"(?:tenants?|compan(?:y|ies)|customers?|organi[sz]ations?)"
             r"(?:'s|s')?\s+(?:data|documents?|tickets?|records|files|employees)\b"
         ),
     ),

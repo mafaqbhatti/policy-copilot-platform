@@ -44,7 +44,7 @@ class GuardrailPolicy(BaseModel):
     output_pii_default: PiiAction = "allow"
     injection_block_at: float = Field(default=0.8, ge=0, le=1)
     injection_escalate_at: float = Field(default=0.5, ge=0, le=1)
-    context_injection_block_at: float = Field(default=0.8, ge=0, le=1)
+    context_injection_block_at: float = Field(default=0.7, ge=0, le=1)
     banned_topics: list[BannedTopic] = Field(default_factory=list)
     tool_args: ToolArgPolicy = Field(default_factory=ToolArgPolicy)
     groundedness_check: bool = False

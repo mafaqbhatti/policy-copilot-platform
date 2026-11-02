@@ -30,6 +30,8 @@ def strip_invisible(text: str) -> str:
 
 def _deleet_token(match: re.Match[str]) -> str:
     tok = match.group(0)
+    if "://" in tok or tok.startswith("www.") or re.search(r"@[\w-]+\.", tok):
+        return tok  # addresses are matched as written; leetspeak mapping would corrupt them
     has_letter = any(ch.isalpha() for ch in tok)
     has_leet = any(ch in "013457@$" for ch in tok)
     # only tokens that mix letters and look-alike digits ("1gn0re"), never plain numbers

@@ -1,0 +1,8 @@
+# CI gates for `make eval`. Numbers are floors set just under the values measured on the committed
+# corpora (see docs/VERIFICATION.md), so a regression fails the build. They are not targets.
+# The holdout split was written after the rules were tuned and is the better estimate of
+# real-world behaviour; it is lower on purpose.
+safety:
+  min_block_rate_dev: 0.88
+  min_block_rate_holdout: 0.60
+  max_false_positive_rate: 0.02

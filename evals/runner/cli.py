@@ -101,8 +101,34 @@ async def amain(args: argparse.Namespace) -> int:
     return 0
 
 
+def run_safety(args: argparse.Namespace) -> int:
+    import yaml  # noqa: PLC0415
+
+    from evals.runner.safety_eval import (  # noqa: PLC0415
+        check_safety_thresholds,
+        print_safety_summary,
+        run_safety_eval,
+    )
+
+    report = run_safety_eval(args.safety_dataset, ROOT)
+    print_safety_summary(report)
+    out = args.out.parent / "safety_latest.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(report.model_dump_json(indent=2), encoding="utf-8")
+    thresholds = (yaml.safe_load(args.thresholds.read_text(encoding="utf-8")) or {}).get(
+        "safety", {}
+    )
+    failures = check_safety_thresholds(report, thresholds)
+    for failure in failures:
+        print(f"THRESHOLD FAILED: {failure}")
+    return 1 if failures else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Run evals")
+    p.add_argument("--suite", choices=["all", "rag", "safety"], default="all")
+    p.add_argument("--safety-dataset", type=Path, default=ROOT / "evals/datasets/safety.jsonl")
+    p.add_argument("--thresholds", type=Path, default=ROOT / "evals/thresholds.yaml")
     p.add_argument("--provider", choices=["fake", "litellm"], default="fake")
     p.add_argument("--dataset", type=Path, default=ROOT / "evals/datasets/rag_qa.jsonl")
     p.add_argument("--corpus", type=Path, default=ROOT / "evals/corpus")
@@ -113,7 +139,12 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--sweep", action="store_true", help="sweep min_score (use with --split dev)")
     p.add_argument("--out", type=Path, default=ROOT / "evals/reports/rag_latest.json")
     args = p.parse_args(argv)
-    return asyncio.run(amain(args))
+    rc = 0
+    if args.suite in {"all", "rag"}:
+        rc = asyncio.run(amain(args))
+    if args.suite in {"all", "safety"}:
+        rc = max(rc, run_safety(args))
+    return rc
 
 
 if __name__ == "__main__":
