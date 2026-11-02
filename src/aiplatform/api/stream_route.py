@@ -11,6 +11,7 @@ from fastapi.responses import StreamingResponse
 
 from aiplatform.agent.events import Event
 from aiplatform.agent.turn import TurnRunner
+from aiplatform.api.authz import authorize
 from aiplatform.api.chat import ChatRequest
 from aiplatform.api.context import RequestContext
 from aiplatform.api.limits_dep import limited_context
@@ -34,6 +35,7 @@ async def chat_stream(
 ) -> StreamingResponse:
     state = request.app.state
     settings = state.settings
+    await authorize(state, ctx, "chat")
     if len(body.message) > settings.max_input_chars:
         raise HTTPException(status_code=413, detail="message too long")
 

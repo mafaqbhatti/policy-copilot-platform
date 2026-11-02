@@ -88,6 +88,13 @@ class ToolRegistry:
     def _role_ok(m: ToolManifest, identity: ToolIdentity) -> bool:
         return not m.required_roles or bool(m.required_roles & identity.roles)
 
+    def check_arguments(self, name: str, arguments: dict[str, Any]) -> bool:
+        """True if `arguments` satisfy the tool's schema and size limit (no side effects)."""
+        validator = self._validators.get(name)
+        if validator is None or len(json.dumps(arguments, default=str)) > MAX_ARGUMENT_CHARS:
+            return False
+        return not any(True for _ in validator.iter_errors(arguments))
+
     # ---- invocation --------------------------------------------------------------
     async def invoke(
         self,

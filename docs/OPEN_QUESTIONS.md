@@ -23,6 +23,15 @@ History budgets use a characters-per-token estimate. For a real provider, measur
 ## Q-007 Memory quality with a real model
 Summaries and extracted facts were tested with the scripted fake model, so their usefulness and faithfulness with a real model are unmeasured. The fact guard is pattern based and will miss some sensitive text.
 
+## Q-008 Cross-tenant recovery needs a maintenance role
+Agent recovery is per tenant and lazy. A worker that resumes every tenant's decided approvals after a restart needs a database role that bypasses row level security. This was not created; decide how the operator provisions it.
+
+## Q-009 Shared rate limiting
+Rate limits are token buckets inside one process. Several replicas multiply the limit. A shared store (for example Redis) behind the existing `RateLimiter` interface is needed for that deployment; not built.
+
+## Q-010 Approval notifications
+`WebhookNotifier` posts a small JSON event (no arguments). It is tested with a mock transport only. The format a chat or ticketing system expects is not verified.
+
 ## VERIFY markers
 - src/aiplatform/db/postgres_ddl.py: pgvector column dimension and HNSW index creation
 - src/aiplatform/retrieval/postgres_repo.py: `<=>` cosine search and JSON-to-vector cast

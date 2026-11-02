@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from aiplatform.agent.events import CitationInfo
+from aiplatform.api.authz import authorize
 from aiplatform.api.context import RequestContext
 from aiplatform.api.limits_dep import limited_context
 from aiplatform.api.memory_hooks import prepare_memory, record_turn
@@ -82,6 +83,7 @@ async def chat(
 ) -> ChatResponse:
     state = request.app.state
     settings = state.settings
+    await authorize(state, ctx, "chat")
     if len(body.message) > settings.max_input_chars:
         raise HTTPException(status_code=413, detail="message too long")
 

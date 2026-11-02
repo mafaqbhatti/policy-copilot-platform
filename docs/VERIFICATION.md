@@ -65,3 +65,13 @@ Caveats: answer correctness here means the cited context contains the expected f
 
 Flaky test found and fixed in Milestone 3: two of four full runs on Postgres failed intermittently because the in-memory SQLite test engine shares ONE connection and the background after-turn task used it from a second thread. Fix: `engine_guard` serializes use of a single-connection engine. After the fix: 8 of 8 SQLite and 5 of 5 Postgres full runs passed.
 
+| OIDC/JWT validation (alg allowlist, none/HS256 confusion, audience, issuer, expiry, unknown kid, JWKS refresh throttling and stale grace, role mapping deny by default, prod rejects dev headers) | VERIFIED against locally generated keys; real IdP UNVERIFIED | `pytest tests/security/test_oidc.py -q` | 31 passed |
+| PolicyEngine (deny wins, first allow, role inheritance, destructive always needs approval, separation of duties) | VERIFIED | `pytest tests/unit/test_policy.py -q` | 31 passed |
+| Rate limits and daily token quota | VERIFIED (per process) | `pytest tests/unit/test_limits.py tests/contract/test_audit_quota.py -q` with the Postgres DSN | 8 passed; 5 passed, 1 skipped |
+| Write and destructive ticket tools (visibility, ownership, proof required, audit) | VERIFIED | `pytest tests/tools/test_ticket_writes.py -q` | 10 passed |
+| Agent loop: tool round trip, untrusted wrapping, role-dependent tools, denied and unknown tools, invalid arguments, poisoned ticket, step budget, call cap, 403 on routes, run privacy, memory recording | VERIFIED | `pytest tests/integration/test_agent_flow.py -q` | 11 passed |
+| Approval lifecycle: approve, reject, self-approval refused, wrong role/tenant 404, hash echo, tampered stored arguments, 4-way race gives one execution, delete needs admin, expiry, restart resume, crash mid-execution, replay of executed result, reminders once, webhook failure tolerated, tenant isolation | VERIFIED | `pytest tests/integration/test_agent_approvals.py -q` | 15 passed |
+| AgentStore contract (runs, steps, approvals, CAS, expiry in statement, RLS) | VERIFIED on SQLite and Postgres 16 | `AIPLATFORM_TEST_PG_DSN=... pytest tests/contract/test_agent_store.py -m "postgres or not postgres" -q` | 10 passed |
+| Full suite after Milestone 4 | VERIFIED | `make check`; `AIPLATFORM_TEST_PG_DSN=... pytest -m "postgres or not postgres"` | 376 passed, 48 skipped (Postgres, live) / 433 passed, 5 skipped; ruff clean; mypy strict: no issues in 98 source files |
+
+Bugs found by the new tests: tool error codes `too_many_calls`, `approval_rejected`, `approval_expired` and `outcome_unknown` were used by the agent loop but missing from the `ErrorCode` type, which would have crashed a run at those branches. Fixed.

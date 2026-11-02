@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 
+from aiplatform.agent.factory import AgentBundle, build_agent, build_audit
 from aiplatform.agent.run_store import InMemoryRunStore, RunStore
 from aiplatform.agent.stream import GenerationStream
 from aiplatform.agent.turn import TurnRunner
+from aiplatform.api.agent_routes import router as agent_router
 from aiplatform.api.chat import router as chat_router
 from aiplatform.api.context import Authenticator
 from aiplatform.api.memory_routes import router as memory_router
@@ -27,6 +31,7 @@ from aiplatform.memory.service import MemoryService
 from aiplatform.observability.generations import GenerationRecorder
 from aiplatform.observability.tracing import Observability
 from aiplatform.observability.usage import InMemoryUsageRecorder, UsageRecorder
+from aiplatform.policy.engine import PolicyEngine
 from aiplatform.prompts.loader import PromptStore
 from aiplatform.prompts.tenants import StaticTenantConfigProvider, TenantConfigProvider
 from aiplatform.retrieval.base import KnowledgeRepository
@@ -49,10 +54,24 @@ def create_app(
     knowledge: KnowledgeRepository | None = None,
     memory: MemoryService | None = None,
     limits: LimitsService | None = None,
+    policy: PolicyEngine | None = None,
+    agent: AgentBundle | None = None,
 ) -> FastAPI:
     """Build the app. Bad configuration raises here, so the process fails fast at startup."""
     settings = settings or get_settings()
-    app = FastAPI(title="aiplatform", version="0.1.0")
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        bundle: AgentBundle | None = app.state.agent
+        if bundle is not None:
+            await bundle.registry.verify_backends()  # fail fast: manifests must match servers
+        yield
+        if bundle is not None:
+            await bundle.registry.aclose()
+        if app.state.memory is not None:
+            await app.state.memory.drain()
+
+    app = FastAPI(title="aiplatform", version="0.1.0", lifespan=lifespan)
     llm_client = llm or build_llm_client(settings)
     observability = obs or Observability()
     runs = run_store or InMemoryRunStore()
@@ -62,6 +81,9 @@ def create_app(
     app.state.memory = memory
     limits = limits or build_limits(settings)
     app.state.limits = limits
+
+    policy = policy or PolicyEngine.from_file(settings.policy_path)
+    app.state.policy = policy
 
     app.state.settings = settings
     app.state.llm = llm_client
@@ -102,6 +124,17 @@ def create_app(
         sink=memory,
         limits=limits,
     )
+    if agent is None and settings.agent_enabled:
+        agent = build_agent(
+            settings,
+            llm_client,
+            usage_recorder,
+            policy,
+            limits=limits,
+            record_turn=memory.record if memory is not None else None,
+        )
+    app.state.agent = agent
+    app.state.audit = agent.audit if agent is not None else build_audit(settings)
     if authenticator is None:
         authenticator = build_authenticator(settings)
     app.state.authenticator = authenticator
@@ -121,4 +154,5 @@ def create_app(
     app.include_router(chat_router)
     app.include_router(stream_router)
     app.include_router(memory_router)
+    app.include_router(agent_router)
     return app

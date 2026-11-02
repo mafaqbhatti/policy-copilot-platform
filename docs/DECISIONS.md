@@ -132,3 +132,19 @@ Format: what, why, alternatives.
 ## D-028 Tool execution before approvals is read-only
 - What: `ToolRegistry.allowed_risks` defaults to read. Write and destructive tools cannot run, and are not offered to the model, until the policy engine and approval gate exist (Milestone 4).
 
+## D-029 Agent runs are persisted state machines, one tool call at a time
+- What: `agent_runs` holds the full message list, pending tool calls and state (running, awaiting_approval, completed, error, cancelled); `run_steps` is an ordered log. Every state change is saved before the next action. A turn executes at most 4 tool calls (extra calls are answered with `too_many_calls`, never silently dropped) and at most `agent_max_steps` model calls.
+- Why: a run that waits hours for a human must survive a restart, and each tool call must get exactly one answer so the transcript stays valid for the provider.
+
+## D-030 Approvals are compare-and-swap rows bound to a hash of the call
+- What: status moves pending -> approved -> executing -> executed (or rejected, expired, indeterminate) only through single-statement conditional updates, so concurrent approvers or workers produce one winner. The approval stores the arguments and `canonical_args_hash(tool, args, tenant, requester)`. The approver must echo the hash they reviewed; the stored arguments are re-hashed at decision time and again before execution; the registry only runs a destructive tool when given an `ApprovalProof` for the same hash.
+- At-most-once: a row left in `executing` past `approval_indeterminate_after_s` becomes `indeterminate` and the run is told `outcome_unknown`. The call is never retried automatically; a human checks the ticket system.
+- Separation of duties and approver roles come from the policy rule that granted the call. Wrong role, wrong tenant and unknown id all return 404.
+
+## D-031 Policy is enforced on every route and again at the tool boundary
+- What: `authorize()` runs on chat, stream, memory, agent and approval routes and writes a denial to the append-only audit log. The agent loop then re-checks each tool call (the model may ask for tools it was not offered). An audit write that fails aborts the tool call (nothing runs unrecorded).
+- Why: hiding a tool from the model is a convenience, not a control.
+
+## D-032 Recovery is lazy and per tenant
+- What: `AgentRunner.recover(tenant)` expires old approvals, marks stuck executions indeterminate and resumes runs whose decision was recorded but not applied. It runs when a tenant reads a run or the approval list.
+- Why: row level security hides other tenants from the application role, so a startup sweep over all tenants would need a BYPASSRLS maintenance role. Not built; see Q-008.

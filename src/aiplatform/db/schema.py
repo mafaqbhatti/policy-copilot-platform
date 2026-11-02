@@ -185,6 +185,72 @@ audit_log = sa.Table(
 )
 sa.Index("ix_audit_ts", audit_log.c.tenant_id, audit_log.c.ts)
 
+agent_runs = sa.Table(
+    "agent_runs",
+    metadata,
+    sa.Column("tenant_id", sa.String(64), nullable=False),
+    sa.Column("run_id", sa.String(64), nullable=False),
+    sa.Column("user_id", sa.String(64), nullable=False),
+    sa.Column("roles", sa.JSON, nullable=False),  # roles the requester held when the run started
+    sa.Column("conversation_id", sa.String(64), nullable=False),
+    sa.Column("trace_id", sa.String(64), nullable=False, server_default=""),
+    # running | awaiting_approval | completed | error | cancelled
+    sa.Column("state", sa.String(24), nullable=False),
+    sa.Column("user_text", sa.Text, nullable=False),
+    sa.Column("messages", sa.JSON, nullable=False),  # the working transcript, incl. tool calls
+    sa.Column("pending_calls", sa.JSON, nullable=False),  # tool calls not yet executed
+    sa.Column("steps_used", sa.Integer, nullable=False, server_default="0"),
+    sa.Column("final_text", sa.Text, nullable=False, server_default=""),
+    sa.Column("error_code", sa.String(48), nullable=False, server_default=""),
+    sa.Column("prompt_tokens", sa.Integer, nullable=False, server_default="0"),
+    sa.Column("completion_tokens", sa.Integer, nullable=False, server_default="0"),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+    sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
+    sa.PrimaryKeyConstraint("tenant_id", "run_id"),
+)
+
+run_steps = sa.Table(
+    "run_steps",
+    metadata,
+    sa.Column("tenant_id", sa.String(64), nullable=False),
+    sa.Column("run_id", sa.String(64), nullable=False),
+    sa.Column("step_no", sa.Integer, nullable=False),
+    sa.Column("kind", sa.String(16), nullable=False),  # llm | tool | approval
+    sa.Column("name", sa.String(128), nullable=False),
+    sa.Column("status", sa.String(32), nullable=False),
+    sa.Column("args_hash", sa.String(64), nullable=False, server_default=""),
+    sa.Column("detail", sa.JSON, nullable=False),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+    sa.PrimaryKeyConstraint("tenant_id", "run_id", "step_no"),
+)
+
+approvals = sa.Table(
+    "approvals",
+    metadata,
+    sa.Column("tenant_id", sa.String(64), nullable=False),
+    sa.Column("approval_id", sa.String(64), nullable=False),
+    sa.Column("run_id", sa.String(64), nullable=False),
+    sa.Column("tool_call_id", sa.String(128), nullable=False),
+    sa.Column("tool", sa.String(64), nullable=False),
+    sa.Column("arguments", sa.JSON, nullable=False),
+    sa.Column("args_hash", sa.String(64), nullable=False),
+    sa.Column("requested_by", sa.String(64), nullable=False),
+    sa.Column("approver_roles", sa.JSON, nullable=False),
+    sa.Column("separation_of_duties", sa.Boolean, nullable=False),
+    # pending | approved | executing | executed | rejected | expired | indeterminate
+    sa.Column("status", sa.String(16), nullable=False),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+    sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
+    sa.Column("reminder_sent_at", sa.DateTime(timezone=True), nullable=True),
+    sa.Column("decided_by", sa.String(64), nullable=False, server_default=""),
+    sa.Column("decided_at", sa.DateTime(timezone=True), nullable=True),
+    sa.Column("decision_reason", sa.String(500), nullable=False, server_default=""),
+    sa.Column("result", sa.JSON, nullable=True),  # tool outcome once executed
+    sa.Column("executing_since", sa.DateTime(timezone=True), nullable=True),
+    sa.PrimaryKeyConstraint("tenant_id", "approval_id"),
+)
+sa.Index("ix_approvals_status", approvals.c.tenant_id, approvals.c.status)
+
 TENANT_TABLES = (
     "documents",
     "chunks",
@@ -197,4 +263,7 @@ TENANT_TABLES = (
     "tickets",
     "usage_counters",
     "audit_log",
+    "agent_runs",
+    "run_steps",
+    "approvals",
 )

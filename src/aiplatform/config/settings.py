@@ -89,6 +89,16 @@ class Settings(BaseSettings):
     daily_token_quota: int = Field(default=200_000, ge=0)  # per user per UTC day; 0 disables
     policy_path: Path = Path("config/policy.yaml")
 
+    # Agent loop, tools and approvals (layers 06 and 08).
+    agent_enabled: bool = True
+    agent_max_steps: int = Field(default=6, ge=1, le=20)
+    tools_backend: Literal["local", "mcp"] = "local"
+    tools_manifest_path: Path = Path("config/tools/tickets.yaml")
+    tickets_db_url: str = ""  # empty: same database as db_url
+    approval_webhook_url: str = ""
+    approval_reminder_after_s: float = Field(default=900, gt=0)
+    approval_indeterminate_after_s: float = Field(default=300, gt=0)
+
     # Memory (layer 05). Token counts are estimates (chars / chars_per_token), not billing numbers.
     memory_enabled: bool = True
     chars_per_token: float = Field(default=4.0, gt=0)

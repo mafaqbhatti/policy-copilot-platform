@@ -9,6 +9,11 @@ role_inheritance:
   it-agent: [employee]
   it-admin: [it-agent]
   hr-staff: [employee]
+  # document-ACL roles used by the sample corpus are ordinary employees for policy purposes
+  hr: [employee]
+  it: [employee]
+  finance: [employee]
+  exec: [employee]
 
 default_approval:
   approver_roles: [it-admin]

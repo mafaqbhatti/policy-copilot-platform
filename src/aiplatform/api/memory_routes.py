@@ -11,6 +11,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
+from aiplatform.api.authz import authorize
 from aiplatform.api.context import RequestContext, current_context
 from aiplatform.memory.facts import MAX_FACT_CHARS, FactNotFound, MemoryFact
 from aiplatform.memory.service import MemoryService
@@ -48,6 +49,10 @@ def _out(f: MemoryFact) -> FactOut:
     )
 
 
+async def _authz(request: Request, ctx: RequestContext, action: str) -> None:
+    await authorize(request.app.state, ctx, action)
+
+
 def _memory(request: Request) -> MemoryService:
     memory: MemoryService | None = getattr(request.app.state, "memory", None)
     if memory is None:
@@ -66,12 +71,14 @@ def _check(memory: MemoryService, text: str) -> None:
 
 @router.get("/memory", response_model=list[FactOut])
 async def list_facts(request: Request, ctx: Ctx) -> list[FactOut]:
+    await _authz(request, ctx, "memory.read")
     memory = _memory(request)
     return [_out(f) for f in await memory.facts.list_visible(ctx.tenant_id, ctx.user_id)]
 
 
 @router.post("/memory", response_model=FactOut, status_code=201)
 async def add_fact(body: FactIn, request: Request, ctx: Ctx) -> FactOut:
+    await _authz(request, ctx, "memory.write")
     memory = _memory(request)
     _check(memory, body.text)
     fact = await memory.facts.add(ctx.tenant_id, ctx.user_id, body.text, source="user")
@@ -82,6 +89,7 @@ async def add_fact(body: FactIn, request: Request, ctx: Ctx) -> FactOut:
 
 @router.patch("/memory/{fact_id}", response_model=FactOut)
 async def edit_fact(fact_id: str, body: FactIn, request: Request, ctx: Ctx) -> FactOut:
+    await _authz(request, ctx, "memory.write")
     memory = _memory(request)
     _check(memory, body.text)
     try:
@@ -92,6 +100,7 @@ async def edit_fact(fact_id: str, body: FactIn, request: Request, ctx: Ctx) -> F
 
 @router.delete("/memory/{fact_id}", status_code=204)
 async def delete_fact(fact_id: str, request: Request, ctx: Ctx) -> Response:
+    await _authz(request, ctx, "memory.write")
     memory = _memory(request)
     try:
         await memory.facts.delete(ctx.tenant_id, ctx.user_id, fact_id)
@@ -102,12 +111,14 @@ async def delete_fact(fact_id: str, request: Request, ctx: Ctx) -> Response:
 
 @router.delete("/memory")
 async def delete_all_facts(request: Request, ctx: Ctx) -> dict[str, Any]:
+    await _authz(request, ctx, "memory.write")
     memory = _memory(request)
     return {"deleted": await memory.facts.delete_all_for_user(ctx.tenant_id, ctx.user_id)}
 
 
 @router.delete("/conversations/{conversation_id}", status_code=204)
 async def delete_conversation(conversation_id: str, request: Request, ctx: Ctx) -> Response:
+    await _authz(request, ctx, "memory.write")
     memory = _memory(request)
     if not await memory.conversations.delete_conversation(
         ctx.tenant_id, ctx.user_id, conversation_id
