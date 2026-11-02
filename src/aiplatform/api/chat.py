@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 from aiplatform.agent.events import CitationInfo
 from aiplatform.api.authz import authorize
 from aiplatform.api.context import RequestContext
+from aiplatform.api.guard_hooks import gate_input, guard_final_text, output_guard_for
 from aiplatform.api.limits_dep import limited_context
 from aiplatform.api.memory_hooks import prepare_memory, record_turn
 from aiplatform.api.rag import citation_infos, retrieve_context
@@ -93,18 +94,25 @@ async def chat(
 
     composed = compose_system_prompt(store, tenants.get(ctx.tenant_id), settings.default_prompt_id)
     conversation_id = body.conversation_id or uuid.uuid4().hex
-    mem = await prepare_memory(state, ctx, conversation_id, body.message)
-    rag = await retrieve_context(state, ctx, body.message)
+    verdict = await gate_input(state, ctx, body.message)
+    if not verdict.allowed:  # refused before anything reads memory or documents
+        return _canned_response(
+            state, ctx, body, conversation_id, composed.trace_attributes(), None,
+            text=verdict.reply, finish_reason="guardrail",
+        )  # fmt: skip
+    message = verdict.text
+    mem = await prepare_memory(state, ctx, conversation_id, message)
+    rag = await retrieve_context(state, ctx, message)
     if rag is not None and not rag.answerable:
         canned = _canned_response(
             state, ctx, body, conversation_id, composed.trace_attributes(), rag.retrieval_id
         )
-        await record_turn(state, ctx, conversation_id, canned.run_id, body.message, canned.message)
+        await record_turn(state, ctx, conversation_id, canned.run_id, message, canned.message)
         return canned
     messages = build_messages(
         composed,
         mem.history if mem else [],
-        body.message,
+        message,
         untrusted=[
             *(mem.untrusted if mem else []),
             *([m.content for m in rag.context_messages] if rag else []),
@@ -122,8 +130,11 @@ async def chat(
 
     attrs = composed.trace_attributes()
     run_id = uuid.uuid4().hex
+    guard = output_guard_for(state, ctx, composed.text, rag)
+    reply = await guard_final_text(state, ctx, guard, resp.message.content, run_id)
     invalid: list[int] = []
     if rag is not None:
+        # reported as the model wrote it; the shown reply has invalid markers removed
         invalid = validate_citations(resp.message.content, rag.citations).invalid
     state.usage.record(
         UsageEntry(
@@ -139,11 +150,11 @@ async def chat(
     )
     if state.limits is not None:
         await state.limits.record(ctx, resp.usage.total_tokens)
-    await record_turn(state, ctx, conversation_id, run_id, body.message, resp.message.content)
+    await record_turn(state, ctx, conversation_id, run_id, message, reply)
     return ChatResponse(
         run_id=run_id,
         conversation_id=conversation_id,
-        message=resp.message.content,
+        message=reply,
         provider=resp.provider,
         model=resp.model,
         finish_reason=resp.finish_reason,
@@ -168,9 +179,12 @@ def _canned_response(
     body: ChatRequest,
     conversation_id: str,
     attrs: dict[str, str],
-    retrieval_id: str,
+    retrieval_id: str | None,
+    *,
+    text: str = NO_ANSWER_TEXT,
+    finish_reason: str = "stop",
 ) -> ChatResponse:
-    """Below the relevance threshold: say we do not know, without calling the model."""
+    """A fixed reply with no model call: no relevant documents, or refused by a guardrail."""
     run_id = uuid.uuid4().hex
     state.usage.record(
         UsageEntry(
@@ -187,10 +201,10 @@ def _canned_response(
     return ChatResponse(
         run_id=run_id,
         conversation_id=conversation_id,
-        message=NO_ANSWER_TEXT,
+        message=text,
         provider="none",
         model="",
-        finish_reason="stop",
+        finish_reason=finish_reason,
         usage=UsageOut(prompt_tokens=0, completion_tokens=0, total_tokens=0),
         cost_estimate_usd=None,
         prompt=PromptOut(

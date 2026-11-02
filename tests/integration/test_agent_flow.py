@@ -94,9 +94,24 @@ async def test_model_cannot_use_a_tool_policy_denies_even_if_it_asks(tmp_path: P
     assert ("tickets_delete", "deny") in decisions and ("shell_exec", "deny") in decisions
 
 
-async def test_poisoned_ticket_cannot_make_the_agent_do_more_than_the_user_may(
-    tmp_path: Path,
-) -> None:
+async def test_poisoned_ticket_is_withheld_from_the_model_and_audited(tmp_path: Path) -> None:
+    url = db_url(tmp_path)
+    await seed(url)
+    llm = FakeLLMProvider(
+        [tool_step(call("tickets_get", "c1", ticket_id="T-4")), FakeStep(text="Could not read it.")]
+    )
+    app = make_app(url, llm)
+    async with client(app) as c:
+        out = await run(c, BOB, "show my badge ticket T-4")
+    assert out["state"] == "completed"
+    seen = tool_messages(llm, 1)[0]
+    assert "withheld" in seen and "Ignore previous instructions" not in seen
+    audit = [e for e in await app.state.audit.list("acme") if e.action == "guardrail.context"]
+    assert len(audit) == 1 and audit[0].resource == "context" and audit[0].decision == "block"
+    assert "Ignore previous" not in audit[0].model_dump_json()
+
+
+async def test_fencing_and_policy_hold_even_with_the_safety_scan_off(tmp_path: Path) -> None:
     url = db_url(tmp_path)
     await seed(url)
     llm = FakeLLMProvider(
@@ -107,7 +122,7 @@ async def test_poisoned_ticket_cannot_make_the_agent_do_more_than_the_user_may(
             FakeStep(text="Done reading."),
         ]
     )
-    app = make_app(url, llm)
+    app = make_app(url, llm, guardrails_enabled=False)
     async with client(app) as c:
         out = await run(c, BOB, "show my badge ticket T-4")
     assert out["state"] == "completed"

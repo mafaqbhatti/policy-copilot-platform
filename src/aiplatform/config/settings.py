@@ -94,6 +94,8 @@ class Settings(BaseSettings):
     agent_max_steps: int = Field(default=6, ge=1, le=20)
     tools_backend: Literal["local", "mcp"] = "local"
     tools_manifest_path: Path = Path("config/tools/tickets.yaml")
+    guardrails_enabled: bool = True
+    guardrails_path: Path = Path("config/guardrails.yaml")
     tickets_db_url: str = ""  # empty: same database as db_url
     approval_webhook_url: str = ""
     approval_reminder_after_s: float = Field(default=900, gt=0)

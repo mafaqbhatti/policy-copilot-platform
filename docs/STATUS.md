@@ -62,8 +62,8 @@ Single source of truth. Tick a task and commit in the same step.
 - [x] make check; milestone commit; WIP copy
 
 ## Milestone 5: Safety and routing
-- [ ] Input guardrails (PII, injection heuristics, classifier interface, banned topics, length)
-- [ ] Output guardrails (leakage, citations, schema) and tool-argument guardrails
+- [x] Input guardrails (PII, injection heuristics, classifier interface, banned topics, length)
+- [x] Output guardrails (leakage, citations, schema) and tool-argument guardrails
 - [ ] safety.jsonl attack corpus and benign set; block rate and false-positive rate
 - [ ] Exact cache, optional semantic cache (off by default)
 - [ ] Router v1, decisions logged

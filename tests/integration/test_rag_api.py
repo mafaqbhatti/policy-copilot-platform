@@ -64,7 +64,8 @@ def test_invalid_citation_in_model_output_is_flagged(
     client, llm = client_and_llm
     llm.enqueue(FakeStep(text="Twenty five days [1] and also [9]."))
     body = client.post("/v1/chat", json={"message": "annual leave days"}, headers=headers()).json()
-    assert body["invalid_citations"] == [9]
+    assert body["invalid_citations"] == [9]  # reported as the model wrote it
+    assert "[9]" not in body["message"] and "[1]" in body["message"]  # but never shown
 
 
 def test_below_threshold_says_unknown_without_calling_the_model(

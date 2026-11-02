@@ -24,6 +24,8 @@ from aiplatform.agent.store import AgentStore
 from aiplatform.api.context import RequestContext
 from aiplatform.gateway.base import LLMClient
 from aiplatform.gateway.types import ChatParams, LLMError, Message, ToolCall, ToolSpec
+from aiplatform.guardrails.output import OutputContext
+from aiplatform.guardrails.service import OUTPUT_BLOCKED_TEXT, GuardrailService
 from aiplatform.limits.service import LimitsService
 from aiplatform.observability.logging import get_logger
 from aiplatform.observability.usage import UsageEntry, UsageRecorder
@@ -66,7 +68,9 @@ class AgentRunner:
         llm_timeout_s: float = 30.0,
         limits: LimitsService | None = None,
         record_turn: TurnRecorder | None = None,
+        guardrails: GuardrailService | None = None,
     ) -> None:
+        self._guardrails = guardrails
         self._llm = llm
         self._registry = registry
         self._policy = policy
@@ -177,6 +181,20 @@ class AgentRunner:
                 out.append(spec)
         return out
 
+    async def _guard_output(self, ctx: RequestContext, run: AgentRun, text: str) -> str:
+        if self._guardrails is None:
+            return text
+        system = next((m.content for m in run.messages if m.role == "system"), "")
+        suite = self._guardrails.output_suite(run.tenant_id, OutputContext(system_text=system))
+        verdict = suite.check_final(text)
+        if verdict.action != "allow":
+            await self._guardrails.record_output(ctx, verdict, run.run_id)
+        if verdict.action in ("block", "escalate"):
+            return OUTPUT_BLOCKED_TEXT
+        if verdict.action == "redact" and verdict.redacted_text is not None:
+            return verdict.redacted_text
+        return text
+
     async def _fail(self, run: AgentRun, code: str, text: str = ERROR_TEXT) -> AgentOutcome:
         run.state, run.error_code, run.final_text = "error", code, text
         await self._store.save_run(run)
@@ -238,7 +256,8 @@ class AgentRunner:
                 run.messages.append(resp.message)
                 calls = resp.message.tool_calls
                 if not calls:
-                    run.state, run.final_text = "completed", resp.message.content
+                    run.state = "completed"
+                    run.final_text = await self._guard_output(ctx, run, resp.message.content)
                     await self._store.save_run(run)
                     if self._record_turn is not None:
                         await self._record_turn(

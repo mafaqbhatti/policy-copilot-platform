@@ -23,6 +23,7 @@ from aiplatform.config import Settings
 from aiplatform.db.engine import make_engine
 from aiplatform.db.schema import metadata
 from aiplatform.gateway.base import LLMClient
+from aiplatform.guardrails.service import GuardrailService
 from aiplatform.limits.service import LimitsService
 from aiplatform.observability.usage import UsageRecorder
 from aiplatform.policy.audit import AuditLog
@@ -66,6 +67,7 @@ def build_agent(
     notifier: Notifier | None = None,
     limits: LimitsService | None = None,
     record_turn: TurnRecorder | None = None,
+    guardrails: GuardrailService | None = None,
 ) -> AgentBundle:
     engine = engine or make_engine(settings.db_url)
     if engine.dialect.name == "sqlite":
@@ -105,7 +107,7 @@ def build_agent(
         reminder_after_s=settings.approval_reminder_after_s,
         indeterminate_after_s=settings.approval_indeterminate_after_s,
     )
-    executor = ToolExecutor(registry, policy, audit, approvals, store)
+    executor = ToolExecutor(registry, policy, audit, approvals, store, guardrails)
     runner = AgentRunner(
         llm,
         registry,
@@ -119,5 +121,6 @@ def build_agent(
         llm_timeout_s=settings.llm_timeout_s,
         limits=limits,
         record_turn=record_turn,
+        guardrails=guardrails,
     )
     return AgentBundle(runner, store, approvals, audit, registry, policy)

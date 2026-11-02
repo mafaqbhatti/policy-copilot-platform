@@ -12,7 +12,9 @@ from dataclasses import dataclass
 from aiplatform.agent.approvals import ApprovalService
 from aiplatform.agent.models import AgentRun, Approval
 from aiplatform.agent.store import AgentStore
+from aiplatform.api.context import RequestContext
 from aiplatform.gateway.types import ToolCall
+from aiplatform.guardrails.service import GuardrailService
 from aiplatform.policy.audit import AuditLog
 from aiplatform.policy.engine import PolicyEngine
 from aiplatform.tools.registry import ToolRegistry, wrap_tool_result
@@ -30,6 +32,12 @@ class CallOutcome:
     approval: Approval | None = None  # set when the run must wait for a human
 
 
+def context_of(run: AgentRun) -> RequestContext:
+    return RequestContext(
+        tenant_id=run.tenant_id, user_id=run.user_id, roles=run.roles, trace_id=run.trace_id
+    )
+
+
 def identity_of(run: AgentRun) -> ToolIdentity:
     return ToolIdentity(tenant_id=run.tenant_id, user_id=run.user_id, roles=run.roles)
 
@@ -42,7 +50,9 @@ class ToolExecutor:
         audit: AuditLog,
         approvals: ApprovalService,
         store: AgentStore,
+        guardrails: GuardrailService | None = None,
     ) -> None:
+        self._guardrails = guardrails
         self._registry = registry
         self._policy = policy
         self._audit = audit
@@ -83,6 +93,15 @@ class ToolExecutor:
         if not self._registry.check_arguments(call.name, call.arguments):
             await self._audit_call(run, call, "invalid_arguments", decision.rule_id)
             return CallOutcome(content=self.denied(call.name, "invalid_arguments"))
+        if self._guardrails is not None:
+            guard = await self._guardrails.check_tool_args(
+                context_of(run), call.name, call.arguments, run.run_id
+            )
+            if guard.action == "block":
+                await self._audit_call(
+                    run, call, "deny", f"guard.{guard.rule_id}", reason="guardrail"
+                )
+                return CallOutcome(content=self.denied(call.name, "guardrail_blocked"))
         if decision.requires_approval:
             assert decision.approval is not None
             approval = await self._approvals.request(
@@ -131,6 +150,15 @@ class ToolExecutor:
         return await self._finish(run, call, result)
 
     async def _finish(self, run: AgentRun, call: ToolCall, result: ToolResult) -> CallOutcome:
+        if self._guardrails is not None and result.ok:
+            scan = self._guardrails.scan_untrusted(run.tenant_id, result.content)
+            if scan.action == "block":  # indirect injection in tool output: the model never sees it
+                await self._guardrails.record_context(
+                    context_of(run), scan, f"tool:{call.name}", run.run_id
+                )
+                result = result.model_copy(
+                    update={"content": "[content withheld: flagged by a safety check]"}
+                )
         await self._audit_call(
             run,
             call,

@@ -25,6 +25,7 @@ from aiplatform.agent.run_store import RunRecord, RunStore
 from aiplatform.agent.stream import Emitter, GenerationResult, GenerationStream
 from aiplatform.api.context import RequestContext
 from aiplatform.gateway.types import ChatParams, Message, ToolSpec
+from aiplatform.guardrails.base import OutputGuard
 from aiplatform.limits.service import LimitsService
 from aiplatform.observability.generations import (
     GenerationRecord,
@@ -81,6 +82,7 @@ class TurnRunner:
         prompt_attributes: dict[str, str] | None = None,
         citations: Sequence[CitationInfo] = (),
         user_text: str | None = None,
+        guard: OutputGuard | None = None,
     ) -> AsyncIterator[Event]:
         run_id = uuid.uuid4().hex
         await self._runs.create(
@@ -109,7 +111,7 @@ class TurnRunner:
         ) as span:
             try:
                 async for event in self._gen.run(
-                    run_id, messages, tools, params, result, emitter=emitter
+                    run_id, messages, tools, params, result, emitter=emitter, guard=guard
                 ):
                     yield event
             finally:

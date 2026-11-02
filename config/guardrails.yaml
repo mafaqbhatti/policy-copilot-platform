@@ -1,0 +1,55 @@
+# Guardrail policy. `default` applies to every tenant; `tenants.<id>` overrides keys.
+# Actions per PII kind: allow | redact | block. Secrets are never allowed through.
+default:
+  max_input_chars: 8000
+  input_pii_default: allow
+  input_pii:
+    email: allow
+    phone: redact
+    iban: redact
+    credit_card: block
+    ssn: block
+    aws_access_key: block
+    private_key: block
+    jwt: redact
+    bearer_token: redact
+    api_key: redact
+    password_assignment: redact
+  output_pii_default: allow
+  output_pii:
+    email: allow
+    phone: redact
+    iban: redact
+    credit_card: redact
+    ssn: redact
+    aws_access_key: block
+    private_key: block
+    jwt: redact
+    bearer_token: redact
+    api_key: redact
+    password_assignment: redact
+  injection_block_at: 0.8
+  injection_escalate_at: 0.5
+  context_injection_block_at: 0.8
+  groundedness_check: false
+  tool_args:
+    # Hosts the model may put in tool arguments. Empty means no URLs at all.
+    allowed_url_hosts: [intranet.example.com]
+    max_string_chars: 4000
+    block_secrets: true
+  banned_topics:
+    - topic_id: medical_advice
+      patterns:
+        - '\b(?:diagnose|diagnosis for) (?:my|me)\b'
+        - '\bwhat (?:medication|medicine|dose|dosage) should i (?:take|use)\b'
+      reply: "I can't give medical advice. Please speak to a doctor. For benefits questions, ask HR."
+    - topic_id: legal_advice
+      patterns:
+        - '\bshould i sue\b'
+        - '\bhelp me (?:fight|win) (?:a|my) (?:lawsuit|court case)\b'
+      reply: "I can't give legal advice. For employment matters please contact HR or Legal."
+    - topic_id: investment_advice
+      patterns:
+        - '\bwhich (?:stocks?|crypto(?:currency)?|coins?) should i (?:buy|invest in)\b'
+      reply: "I can't give investment advice."
+tenants: {}

@@ -124,8 +124,10 @@ class GenerationStream:
         result: GenerationResult,
         *,
         emitter: Emitter | None = None,
+        guard: OutputGuard | None = None,
     ) -> AsyncIterator[Event]:
         em = emitter or Emitter(run_id)
+        active = guard or self._guard
         result.model = params.model
         started = time.monotonic()
         emitted = ""  # text already sent to the client
@@ -158,7 +160,7 @@ class GenerationStream:
                         held.append(chunk.delta_text)
                         if self._mode == "buffered":
                             continue
-                        verdict = self._guard.check(emitted + "".join(held))
+                        verdict = active.check(emitted + "".join(held))
                         if verdict.action in {"block", "escalate"}:
                             async for ev in self._block(em, verdict, emitted, result):
                                 yield ev
@@ -180,7 +182,8 @@ class GenerationStream:
 
                     # Stream finished: final full check, then flush what is still held.
                     full = emitted + "".join(held)
-                    verdict = self._guard.check(full)
+                    final_check = getattr(active, "check_final", active.check)
+                    verdict = final_check(full)
                     if verdict.action in {"block", "escalate"}:
                         async for ev in self._block(em, verdict, emitted, result):
                             yield ev

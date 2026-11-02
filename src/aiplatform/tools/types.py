@@ -15,6 +15,7 @@ ErrorCode = Literal[
     "invalid_arguments",
     "forbidden_risk",
     "too_many_calls",
+    "guardrail_blocked",
     "approval_rejected",
     "approval_expired",
     "outcome_unknown",

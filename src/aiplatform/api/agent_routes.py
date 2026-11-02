@@ -14,6 +14,7 @@ from aiplatform.agent.loop import AgentOutcome
 from aiplatform.agent.models import Approval
 from aiplatform.api.authz import authorize
 from aiplatform.api.context import RequestContext, current_context
+from aiplatform.api.guard_hooks import gate_input
 from aiplatform.api.limits_dep import limited_context
 from aiplatform.api.memory_hooks import prepare_memory
 from aiplatform.api.rag import citation_infos, retrieve_context
@@ -110,19 +111,26 @@ async def start_run(body: AgentRunRequest, request: Request, ctx: LimitedCtx) ->
         state.settings.default_prompt_id,
     )
     conversation_id = body.conversation_id or uuid.uuid4().hex
-    mem = await prepare_memory(state, ctx, conversation_id, body.message)
-    rag = await retrieve_context(state, ctx, body.message)
+    verdict = await gate_input(state, ctx, body.message)
+    if not verdict.allowed:  # no run is created for a refused request
+        return AgentRunOut(
+            run_id=uuid.uuid4().hex, conversation_id=conversation_id, state="error",
+            message=verdict.reply, error_code="guardrail_blocked", steps_used=0,
+        )  # fmt: skip
+    message = verdict.text
+    mem = await prepare_memory(state, ctx, conversation_id, message)
+    rag = await retrieve_context(state, ctx, message)
     use_rag = rag is not None and rag.answerable  # tools may answer what documents cannot
     messages = build_messages(
         composed,
         mem.history if mem else [],
-        body.message,
+        message,
         untrusted=[
             *(mem.untrusted if mem else []),
             *([m.content for m in rag.context_messages] if rag and use_rag else []),
         ],
     )
-    outcome = await bundle.runner.start(ctx, messages, body.message, conversation_id)
+    outcome = await bundle.runner.start(ctx, messages, message, conversation_id)
     cites = [c.model_dump() for c in citation_infos(rag)] if use_rag else []
     return _out(outcome, cites)
 

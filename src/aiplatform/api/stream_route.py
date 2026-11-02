@@ -14,6 +14,7 @@ from aiplatform.agent.turn import TurnRunner
 from aiplatform.api.authz import authorize
 from aiplatform.api.chat import ChatRequest
 from aiplatform.api.context import RequestContext
+from aiplatform.api.guard_hooks import gate_input, output_guard_for
 from aiplatform.api.limits_dep import limited_context
 from aiplatform.api.memory_hooks import prepare_memory
 from aiplatform.api.rag import citation_infos, retrieve_context
@@ -45,21 +46,28 @@ async def chat_stream(
 
     composed = compose_system_prompt(store, tenants.get(ctx.tenant_id), settings.default_prompt_id)
     conversation_id = body.conversation_id or uuid.uuid4().hex
-    mem = await prepare_memory(state, ctx, conversation_id, body.message)
-    rag = await retrieve_context(state, ctx, body.message)
+    verdict = await gate_input(state, ctx, body.message)
+    if not verdict.allowed:
+        refused = runner.canned(
+            ctx, conversation_id, verdict.reply, prompt_attributes=composed.trace_attributes()
+        )
+        return _response(refused, settings)
+    message = verdict.text
+    mem = await prepare_memory(state, ctx, conversation_id, message)
+    rag = await retrieve_context(state, ctx, message)
     if rag is not None and not rag.answerable:
         canned = runner.canned(
             ctx,
             conversation_id,
             NO_ANSWER_TEXT,
             prompt_attributes=composed.trace_attributes(),
-            user_text=body.message,
+            user_text=message,
         )
         return _response(canned, settings)
     messages = build_messages(
         composed,
         mem.history if mem else [],
-        body.message,
+        message,
         untrusted=[
             *(mem.untrusted if mem else []),
             *([m.content for m in rag.context_messages] if rag else []),
@@ -78,7 +86,8 @@ async def chat_stream(
         params,
         prompt_attributes=composed.trace_attributes(),
         citations=citation_infos(rag),
-        user_text=body.message,
+        user_text=message,
+        guard=output_guard_for(state, ctx, composed.text, rag),
     )
     return _response(events, settings)
 

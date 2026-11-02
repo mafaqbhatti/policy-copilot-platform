@@ -24,6 +24,8 @@ from aiplatform.gateway import build_llm_client
 from aiplatform.gateway.base import LLMClient
 from aiplatform.gateway.factory import load_price_table
 from aiplatform.guardrails.base import AllowAllGuard, OutputGuard
+from aiplatform.guardrails.policy import GuardrailPolicyProvider
+from aiplatform.guardrails.service import GuardrailService
 from aiplatform.limits.factory import build_limits
 from aiplatform.limits.service import LimitsService
 from aiplatform.memory.factory import build_memory
@@ -56,6 +58,7 @@ def create_app(
     limits: LimitsService | None = None,
     policy: PolicyEngine | None = None,
     agent: AgentBundle | None = None,
+    guardrails: GuardrailService | None = None,
 ) -> FastAPI:
     """Build the app. Bad configuration raises here, so the process fails fast at startup."""
     settings = settings or get_settings()
@@ -124,6 +127,12 @@ def create_app(
         sink=memory,
         limits=limits,
     )
+    audit = agent.audit if agent is not None else build_audit(settings)
+    if guardrails is None and settings.guardrails_enabled:
+        guardrails = GuardrailService(
+            GuardrailPolicyProvider.from_file(settings.guardrails_path), audit
+        )
+    app.state.guardrails = guardrails
     if agent is None and settings.agent_enabled:
         agent = build_agent(
             settings,
@@ -132,9 +141,11 @@ def create_app(
             policy,
             limits=limits,
             record_turn=memory.record if memory is not None else None,
+            audit=audit,
+            guardrails=guardrails,
         )
     app.state.agent = agent
-    app.state.audit = agent.audit if agent is not None else build_audit(settings)
+    app.state.audit = audit
     if authenticator is None:
         authenticator = build_authenticator(settings)
     app.state.authenticator = authenticator
