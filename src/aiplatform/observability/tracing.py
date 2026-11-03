@@ -17,12 +17,14 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor, SpanExporter
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import Span, Tracer
 
+from aiplatform.observability.metrics import Metrics
 from aiplatform.observability.redaction import redact_value
 
 
 class Observability:
     def __init__(self, exporter: SpanExporter | None = None) -> None:
         self.exporter: SpanExporter = exporter or InMemorySpanExporter()
+        self.metrics = Metrics()
         self.provider = TracerProvider(resource=Resource.create({"service.name": "aiplatform"}))
         self.provider.add_span_processor(SimpleSpanProcessor(self.exporter))
         self.tracer: Tracer = self.provider.get_tracer("aiplatform")

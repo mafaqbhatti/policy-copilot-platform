@@ -17,6 +17,8 @@ from aiplatform.api.agent_routes import router as agent_router
 from aiplatform.api.chat import router as chat_router
 from aiplatform.api.context import Authenticator
 from aiplatform.api.memory_routes import router as memory_router
+from aiplatform.api.metrics_route import MetricsMiddleware
+from aiplatform.api.metrics_route import router as metrics_router
 from aiplatform.api.stream_route import router as stream_router
 from aiplatform.auth.factory import build_authenticator
 from aiplatform.cache.factory import CacheBundle, build_cache
@@ -36,6 +38,7 @@ from aiplatform.observability.usage import InMemoryUsageRecorder, UsageRecorder
 from aiplatform.policy.engine import PolicyEngine
 from aiplatform.prompts.loader import PromptStore
 from aiplatform.prompts.tenants import StaticTenantConfigProvider, TenantConfigProvider
+from aiplatform.resilience import ResilienceStats
 from aiplatform.retrieval.base import KnowledgeRepository
 from aiplatform.retrieval.retriever import Retriever
 from aiplatform.router.rules import RuleRouter
@@ -95,6 +98,12 @@ def create_app(
 
     app.state.settings = settings
     app.state.llm = llm_client
+    app.state.metrics = observability.metrics
+    resilience_stats = getattr(llm_client, "stats", None)
+    if isinstance(resilience_stats, ResilienceStats):
+        resilience_stats.listeners.append(observability.metrics.on_resilience)
+    app.state.resilience_stats = resilience_stats
+    app.add_middleware(MetricsMiddleware, obs=observability)
     app.state.obs = observability
     app.state.run_store = runs
     app.state.usage = usage_recorder
@@ -138,6 +147,8 @@ def create_app(
             GuardrailPolicyProvider.from_file(settings.guardrails_path), audit
         )
     app.state.guardrails = guardrails
+    if guardrails is not None:
+        guardrails.stats.listeners.append(observability.metrics.on_guardrail)
     app.state.cache = cache or build_cache(settings, llm_client)
     app.state.router = router or (
         RuleRouter(
@@ -158,6 +169,8 @@ def create_app(
             record_turn=memory.record if memory is not None else None,
             audit=audit,
             guardrails=guardrails,
+            metrics=observability.metrics,
+            obs=observability,
         )
     app.state.agent = agent
     app.state.audit = audit
@@ -177,6 +190,7 @@ def create_app(
     async def index() -> FileResponse:
         return FileResponse(STATIC_DIR / "index.html")
 
+    app.include_router(metrics_router)
     app.include_router(chat_router)
     app.include_router(stream_router)
     app.include_router(memory_router)

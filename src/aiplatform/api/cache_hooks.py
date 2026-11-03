@@ -49,9 +49,11 @@ class CacheSession:
         )
 
     async def lookup(self, request_id: str) -> LLMResponse | None:
+        metrics = self._state.obs.metrics
         hit = await self._b.exact.lookup(self._key)
         if hit is not None:
             self.kind = "exact"
+            metrics.cache_lookup("hit_exact")
             return self._as_response(hit, request_id)
         if self._semantic_ok and self._b.semantic is not None:
             found, self._vector = await self._b.semantic.lookup(
@@ -59,9 +61,11 @@ class CacheSession:
             )
             if found is not None:
                 self.kind = "semantic"
+                metrics.cache_lookup("hit_semantic")
                 if found.audit:
                     await self._audit_semantic(found.similarity)
                 return self._as_response(found.answer, request_id)
+        metrics.cache_lookup("miss")
         return None
 
     async def _audit_semantic(self, similarity: float) -> None:

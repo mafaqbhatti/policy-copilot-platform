@@ -51,6 +51,7 @@ class Settings(BaseSettings):
     model_fallbacks_fast: str = ""
     model_fallbacks_standard: str = ""
     model_fallbacks_strong: str = ""
+    metrics_token: str = ""  # bearer token for /metrics; required in prod or the route is hidden
     tool_read_retries: int = Field(default=1, ge=0, le=3)  # read tools only; never writes
     # What to do when document search is down: answer without documents (with a visible warning)
     # or refuse.

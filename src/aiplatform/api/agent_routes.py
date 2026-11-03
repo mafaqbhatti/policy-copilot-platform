@@ -131,7 +131,8 @@ async def start_run(body: AgentRunRequest, request: Request, ctx: LimitedCtx) ->
             *([m.content for m in rag.context_messages] if rag and use_rag else []),
         ],
     )
-    outcome = await bundle.runner.start(ctx, messages, message, conversation_id)
+    with state.obs.span("agent.run"):
+        outcome = await bundle.runner.start(ctx, messages, message, conversation_id)
     cites = [c.model_dump() for c in citation_infos(rag)] if use_rag else []
     out = _out(outcome, cites)
     if degraded:
@@ -174,11 +175,14 @@ async def list_approvals(request: Request, ctx: Ctx) -> list[ApprovalOut]:
 @router.post("/approvals/{approval_id}/decision", response_model=AgentRunOut)
 async def decide(approval_id: str, body: DecisionIn, request: Request, ctx: Ctx) -> AgentRunOut:
     bundle = _bundle(request)
+    obs = request.app.state.obs
     try:
-        approval = await bundle.approvals.decide(
-            ctx, approval_id, body.decision, body.args_hash, body.reason
-        )
+        with obs.span("approval.decide"):
+            approval = await bundle.approvals.decide(
+                ctx, approval_id, body.decision, body.args_hash, body.reason
+            )
     except ApprovalError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
-    outcome = await bundle.runner.resume(ctx.tenant_id, approval.run_id)
+    with obs.span("agent.resume"):
+        outcome = await bundle.runner.resume(ctx.tenant_id, approval.run_id)
     return _out(outcome)

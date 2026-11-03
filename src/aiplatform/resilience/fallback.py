@@ -133,6 +133,7 @@ class ResilientLLMClient:
     ) -> LLMResponse:
         deadline = self._clock() + self.policy.total_deadline_s
         last: LLMError | None = None
+        self.stats.emit("request", params.model)
         for index, model in enumerate(self.chain_for(params.model)):
             breaker = self.breakers.get(self._key(model))
             for attempt in range(self.policy.max_attempts):
@@ -170,6 +171,7 @@ class ResilientLLMClient:
     ) -> AsyncIterator[LLMChunk]:
         deadline = self._clock() + self.policy.total_deadline_s
         last: LLMError | None = None
+        self.stats.emit("request", params.model)
         for index, model in enumerate(self.chain_for(params.model)):
             breaker = self.breakers.get(self._key(model))
             for attempt in range(self.policy.max_attempts):

@@ -105,16 +105,20 @@ async def chat(
 
     composed = compose_system_prompt(store, tenants.get(ctx.tenant_id), settings.default_prompt_id)
     conversation_id = body.conversation_id or uuid.uuid4().hex
-    verdict = await gate_input(state, ctx, body.message)
+    obs = state.obs
+    with obs.span("guardrail.input"):
+        verdict = await gate_input(state, ctx, body.message)
     if not verdict.allowed:  # refused before anything reads memory or documents
         return _canned_response(
             state, ctx, body, conversation_id, composed.trace_attributes(), None,
             text=verdict.reply, finish_reason="guardrail",
         )  # fmt: skip
     message = verdict.text
-    mem = await prepare_memory(state, ctx, conversation_id, message)
+    with obs.span("memory.prepare"):
+        mem = await prepare_memory(state, ctx, conversation_id, message)
     history = mem.history if mem else []
-    decision = decide_route(state, message, history_messages=len(history))
+    with obs.span("router.decide"):
+        decision = decide_route(state, message, history_messages=len(history))
     smalltalk = decision is not None and decision.intent == "smalltalk"
     rag, degraded = (
         (None, False) if smalltalk else await retrieve_degradable(state, ctx, message)
@@ -144,17 +148,29 @@ async def chat(
         state, ctx, messages=messages, params=params, prompt_hash=composed.content_hash, rag=rag,
         memory_used=bool(mem and mem.untrusted), history_messages=len(history), query=message,
     )  # fmt: skip
-    resp = await session.lookup(ctx.trace_id or "") if session else None
+    with obs.span("cache.lookup"):
+        resp = await session.lookup(ctx.trace_id or "") if session else None
     if resp is None:
-        try:
-            resp = await llm.chat(messages, params=params)
-        except LLMError as exc:
-            raise _http_error(exc) from exc
+        with obs.span("llm.chat", {"llm.model": params.model}):
+            try:
+                resp = await llm.chat(messages, params=params)
+            except LLMError as exc:
+                raise _http_error(exc) from exc
 
+    if resp.provider != "cache":
+        state.obs.metrics.generation(
+            model=resp.model,
+            outcome="completed",
+            latency_s=resp.latency_ms / 1000.0,
+            prompt_tokens=resp.usage.prompt_tokens,
+            completion_tokens=resp.usage.completion_tokens,
+            cost_usd=resp.cost_estimate_usd,
+        )
     attrs = composed.trace_attributes()
     run_id = uuid.uuid4().hex
     guard = output_guard_for(state, ctx, composed.text, rag)
-    reply = await guard_final_text(state, ctx, guard, resp.message.content, run_id)
+    with obs.span("guardrail.output"):
+        reply = await guard_final_text(state, ctx, guard, resp.message.content, run_id)
     shown = f"{RETRIEVAL_DEGRADED_NOTICE}\n\n{reply}" if degraded else reply
     if session is not None and session.kind is None and reply == resp.message.content:
         if resp.finish_reason == "stop":  # only complete, unmodified, guard-approved answers

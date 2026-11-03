@@ -8,6 +8,7 @@ the text that triggered them. A failing audit write never turns a block into an 
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Callable
 from typing import Any
 
 from aiplatform.api.context import RequestContext
@@ -33,9 +34,15 @@ class GuardrailStats:
 
     def __init__(self) -> None:
         self.counts: Counter[tuple[str, str, str]] = Counter()
+        self.listeners: list[Callable[[str, str], None]] = []  # e.g. Prometheus
 
     def add(self, stage: str, action: str, rule_id: str = "") -> None:
         self.counts[(stage, action, rule_id)] += 1
+        for listener in self.listeners:
+            try:
+                listener(stage, action)
+            except Exception:  # noqa: S110 - metrics must never change a safety decision
+                pass
 
     def blocks(self) -> int:
         return sum(

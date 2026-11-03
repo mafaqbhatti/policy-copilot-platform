@@ -221,6 +221,16 @@ class TurnRunner:
         prompt_attributes: dict[str, str],
         latency_ms: float,
     ) -> None:
+        if result.provider != "none":  # canned replies made no model call
+            self._obs.metrics.generation(
+                model=result.model,
+                outcome="cancelled" if result.state == "running" else result.state,
+                latency_s=latency_ms / 1000.0,
+                ttft_s=None if result.ttft_ms is None else result.ttft_ms / 1000.0,
+                prompt_tokens=result.usage.prompt_tokens,
+                completion_tokens=result.usage.completion_tokens,
+                cost_usd=result.cost_estimate_usd,
+            )
         try:
             self._generations.record(
                 GenerationRecord(

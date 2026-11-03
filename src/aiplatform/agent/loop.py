@@ -11,7 +11,9 @@ and the calls after it wait.
 
 from __future__ import annotations
 
+import time
 from collections.abc import Awaitable, Callable
+from contextlib import AbstractContextManager, nullcontext
 from datetime import UTC, datetime
 from typing import Any
 
@@ -29,6 +31,8 @@ from aiplatform.guardrails.output import OutputContext
 from aiplatform.guardrails.service import OUTPUT_BLOCKED_TEXT, GuardrailService
 from aiplatform.limits.service import LimitsService
 from aiplatform.observability.logging import get_logger
+from aiplatform.observability.metrics import Metrics
+from aiplatform.observability.tracing import Observability
 from aiplatform.observability.usage import UsageEntry, UsageRecorder
 from aiplatform.policy.engine import PolicyEngine
 from aiplatform.tools.registry import ToolRegistry
@@ -70,7 +74,11 @@ class AgentRunner:
         limits: LimitsService | None = None,
         record_turn: TurnRecorder | None = None,
         guardrails: GuardrailService | None = None,
+        metrics: Metrics | None = None,
+        obs: Observability | None = None,
     ) -> None:
+        self._obs = obs
+        self._metrics = metrics
         self._guardrails = guardrails
         self._llm = llm
         self._registry = registry
@@ -196,6 +204,11 @@ class AgentRunner:
             return verdict.redacted_text
         return text
 
+    def _llm_span(self) -> AbstractContextManager[Any]:
+        if self._obs is None:
+            return nullcontext()
+        return self._obs.span("agent.llm", {"llm.model": self._model})
+
     async def _fail(self, run: AgentRun, code: str, text: str = ERROR_TEXT) -> AgentOutcome:
         run.state, run.error_code, run.final_text = "error", code, text
         await self._store.save_run(run)
@@ -225,18 +238,31 @@ class AgentRunner:
                         return AgentOutcome(run=run, approval=pending)
                 if run.steps_used >= self._max_steps:
                     return await self._fail(run, "max_steps_exceeded", STEP_BUDGET_TEXT)
+                started = time.monotonic()
                 try:
-                    resp = await self._llm.chat(
-                        run.messages,
-                        params=ChatParams(
-                            model=self._model, timeout_s=self._timeout_s, request_id=run.trace_id
-                        ),
-                        tools=self._offered_tools(run),
-                    )
+                    with self._llm_span():
+                        resp = await self._llm.chat(
+                            run.messages,
+                            params=ChatParams(
+                                model=self._model,
+                                timeout_s=self._timeout_s,
+                                request_id=run.trace_id,
+                            ),
+                            tools=self._offered_tools(run),
+                        )
                 except LLMError as exc:
                     log.warning("agent model call failed", extra={"run_id": run.run_id})
                     code, message = error_code_for(exc)
                     return await self._fail(run, code, message)
+                if self._metrics is not None:
+                    self._metrics.generation(
+                        model=resp.model,
+                        outcome="completed",
+                        latency_s=time.monotonic() - started,
+                        prompt_tokens=resp.usage.prompt_tokens,
+                        completion_tokens=resp.usage.completion_tokens,
+                        cost_usd=resp.cost_estimate_usd,
+                    )
                 run.steps_used += 1
                 run.prompt_tokens += resp.usage.prompt_tokens
                 run.completion_tokens += resp.usage.completion_tokens

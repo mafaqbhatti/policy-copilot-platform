@@ -30,6 +30,7 @@ from aiplatform.agent.models import Approval
 from aiplatform.agent.store import AgentStore
 from aiplatform.api.context import RequestContext
 from aiplatform.observability.logging import get_logger
+from aiplatform.observability.metrics import Metrics
 from aiplatform.policy.audit import AuditLog
 from aiplatform.policy.engine import ApprovalSpec, PolicyEngine
 from aiplatform.tools.types import ApprovalProof, canonical_args_hash
@@ -126,7 +127,9 @@ class ApprovalService:
         reminder_after_s: float = 900,
         indeterminate_after_s: float = 300,
         clock: Callable[[], datetime] = _utcnow,
+        metrics: Metrics | None = None,
     ) -> None:
+        self._metrics = metrics
         self._store = store
         self._policy = policy
         self._audit = audit
@@ -246,6 +249,11 @@ class ApprovalService:
             trace_id=approver.trace_id,
             detail={"approval_id": approval_id, "reason": reason},
         )
+        if self._metrics is not None:
+            waited = (self._clock() - approval.created_at).total_seconds()
+            self._metrics.approval_waited(
+                waited, "approved" if decision == "approve" else "rejected"
+            )
         fresh = await self._store.get_approval(approver.tenant_id, approval_id)
         assert fresh is not None
         return fresh

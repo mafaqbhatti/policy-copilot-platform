@@ -7,7 +7,9 @@ error result to the model instead of executing.
 
 from __future__ import annotations
 
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass
+from typing import Any
 
 from aiplatform.agent.approvals import ApprovalService
 from aiplatform.agent.models import AgentRun, Approval
@@ -15,6 +17,8 @@ from aiplatform.agent.store import AgentStore
 from aiplatform.api.context import RequestContext
 from aiplatform.gateway.types import ToolCall
 from aiplatform.guardrails.service import GuardrailService
+from aiplatform.observability.metrics import Metrics
+from aiplatform.observability.tracing import Observability
 from aiplatform.policy.audit import AuditLog
 from aiplatform.policy.engine import PolicyEngine
 from aiplatform.tools.registry import ToolRegistry, wrap_tool_result
@@ -51,7 +55,11 @@ class ToolExecutor:
         approvals: ApprovalService,
         store: AgentStore,
         guardrails: GuardrailService | None = None,
+        metrics: Metrics | None = None,
+        obs: Observability | None = None,
     ) -> None:
+        self._obs = obs
+        self._metrics = metrics
         self._guardrails = guardrails
         self._registry = registry
         self._policy = policy
@@ -128,8 +136,14 @@ class ToolExecutor:
             )
             return CallOutcome(approval=approval)
         await self._audit_call(run, call, "allow", decision.rule_id)
-        result = await self._registry.invoke(identity_of(run), call.name, call.arguments)
+        with self._span("tool.invoke", call.name):
+            result = await self._registry.invoke(identity_of(run), call.name, call.arguments)
         return await self._finish(run, call, result)
+
+    def _span(self, name: str, tool: str) -> AbstractContextManager[Any]:
+        if self._obs is None:
+            return nullcontext()
+        return self._obs.span(name, {"tool": tool})
 
     async def execute_approved(
         self, run: AgentRun, call: ToolCall, approval: Approval, proof: ApprovalProof
@@ -141,9 +155,10 @@ class ToolExecutor:
             approval_id=approval.approval_id,
             approved_by=approval.decided_by,
         )
-        result = await self._registry.invoke(
-            identity_of(run), call.name, call.arguments, approval=proof
-        )
+        with self._span("tool.invoke", call.name):
+            result = await self._registry.invoke(
+                identity_of(run), call.name, call.arguments, approval=proof
+            )
         await self._approvals.finish_execution(
             approval, {"ok": result.ok, "error_code": result.error_code, "content": result.content}
         )
@@ -159,6 +174,8 @@ class ToolExecutor:
                 result = result.model_copy(
                     update={"content": "[content withheld: flagged by a safety check]"}
                 )
+        if self._metrics is not None:
+            self._metrics.tool_call(call.name, result.ok)
         await self._audit_call(
             run,
             call,
