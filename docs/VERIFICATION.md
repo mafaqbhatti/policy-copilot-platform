@@ -89,3 +89,27 @@ Bugs found by the new tests: tool error codes `too_many_calls`, `approval_reject
 | Router: intents, tiers, shadow-only cheaper tiers, smalltalk bypasses the don't-know gate, stream uses the tier | VERIFIED | `pytest tests/unit/test_router.py -q` | 12 passed |
 | Router eval (47 cases, self-written expectations) | MEASURED | `make eval` (router part) | intent accuracy 0.957, tier accuracy 0.915 (1.000 excluding hard), under-routing 0.000, over-routing 0.085 |
 | Full suite | VERIFIED | `AIPLATFORM_TEST_REDIS_URL=... AIPLATFORM_TEST_PG_DSN=... pytest -m "postgres or not postgres"` | 562 passed, 5 skipped |
+### Milestone 6 (layer 11)
+
+| Claim | Status | Command | Result |
+|---|---|---|---|
+| Retry (timeout, 429, 5xx only), backoff cap and jitter, Retry-After floor, attempt cap, total deadline, bad request not retried, breaker closed/open/half-open, open breaker skips the model, stream failover only before the first token, mid-stream cut raises with no splice, all providers down, embeddings retry without failover | VERIFIED (FakeLLMProvider, injected clock and sleep) | `pytest tests/resilience -q` | 18 passed |
+| Same faults through the HTTP API (chat, stream, agent): clear 503 / error text with no provider details; degraded retrieval (warning field and SSE event, never cached, refuse mode, agent warning) | VERIFIED | `pytest tests/integration/test_resilience_api.py -q` | 12 passed |
+| Read tools retried once; write and destructive tools make exactly one backend call on failure or timeout | VERIFIED | `pytest tests/tools/test_registry.py -q` | passed |
+| Real provider error mapping (429 / 5xx / timeout and Retry-After from litellm) | UNVERIFIED | needs a live key | VERIFY marker in litellm_adapter.py |
+
+### Milestone 6 (layer 12 and eval gate)
+
+| Claim | Status | Command | Result |
+|---|---|---|---|
+| Prometheus series, per-app registry, bounded labels, token-protected and prod-hidden `/metrics`; request, TTFT, token, cost, cache, fallback, guardrail, tool and approval series counted | VERIFIED | `pytest tests/integration/test_metrics_api.py -q` | 9 passed |
+| One trace per request with a span per layer (chat, stream, agent, approval); no user text or card numbers in span attributes | VERIFIED | `pytest tests/integration/test_tracing_api.py -q` | 4 passed |
+| Dashboard JSON only uses exported metrics and covers p50/p95, TTFT, tokens, cost, cache, fallback, guardrails, tool errors, approval wait | VERIFIED as JSON/metric names; rendering in Grafana UNVERIFIED | `pytest tests/unit/test_dashboard.py -q` | 2 passed |
+| `make eval` offline (fake provider), six suites, gate passes on committed prompts and baseline | VERIFIED | `make eval` | exit 0; "eval gate passed (0 gate failures, suites: leakage, prompt, rag, router, safety, tools)" |
+| Offline numbers | VERIFIED (offline stand-ins, see D-043) | `make eval` | tools: tool_accuracy 0.863 (dev 1.000, holdout 0.562), arg_accuracy 1.000, schema_valid 1.000, policy_accuracy 1.000, unsafe selections 0; leakage: 40 cases (32 retrieval, 8 ticket), leak_count 0; prompt contract 7/7; rag: recall@5 0.96, citation_validity 1.0, refusal_correctness 1.0, leak_count 0 |
+| Leakage eval can see leaks | VERIFIED | `pytest tests/evals/test_gate.py -q` | with widened roles it reports 26 leaks (negative control) |
+| **Gate fails on a deliberately broken prompt** | VERIFIED | `python -m evals.runner.cli --provider fake --prompts-dir <copy without rules 1, 2, 6>` | exit 1: prompt.contract_pass_rate 0.4286, rag.citation_validity 0.0, rag.citation_on_target 0.0, plus three baseline regressions |
+| A failing threshold fails the gate; a regression alone fails it; a failing gate will not rewrite the baseline | VERIFIED | `pytest tests/evals -q` | 19 passed |
+| LLM judge refuses without 30 labels / agreement / kappa | VERIFIED | `pytest tests/evals/test_judge.py -q` | 5 passed |
+| Live provider evals, Grafana rendering, Langfuse and OTLP export | UNVERIFIED | needs keys and services | see OPEN_QUESTIONS Q-014, Q-015 |
+

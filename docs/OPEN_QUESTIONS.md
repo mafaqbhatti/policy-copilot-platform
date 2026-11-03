@@ -46,3 +46,6 @@ The semantic cache is in-memory and per process. A shared version needs vector s
 - src/aiplatform/retrieval/postgres_repo.py: `<=>` cosine search and JSON-to-vector cast
 - src/aiplatform/gateway/litellm_adapter.py: Retry-After header location on litellm exceptions
 - src/aiplatform/observability/langfuse_adapter.py: usage_details / cost_details key names; latency and TTFT carried in metadata
+- Q-014 Grafana dashboard JSON (deploy/grafana/aiplatform.json) and the Prometheus scrape example are UNVERIFIED: no Grafana or Prometheus ran in the sandbox. Tests only check that every metric the dashboard uses is exported.
+- Q-015 Live eval numbers (real embedder, real model, real tool-calling) are UNVERIFIED; the offline tool planner is a keyword baseline written by the same author as the dataset, so treat its dev score as optimistic and use the holdout score.
+- Q-016 No human-labelled set exists for calibrating an LLM judge, so none is enabled.

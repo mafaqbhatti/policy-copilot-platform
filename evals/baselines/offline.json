@@ -1,0 +1,38 @@
+{
+  "note": "offline fake provider; see docs/VERIFICATION.md",
+  "metrics": {
+    "leakage": {
+      "leak_count": 0.0
+    },
+    "prompt": {
+      "contract_pass_rate": 1.0
+    },
+    "rag": {
+      "answer_correctness": 0.7,
+      "citation_on_target": 0.9143,
+      "citation_validity": 1.0,
+      "false_refusal_rate": 0.3,
+      "leak_count": 0.0,
+      "mrr@5": 0.95,
+      "recall@5": 0.96,
+      "refusal_correctness": 1.0
+    },
+    "router": {
+      "intent_accuracy": 0.9574,
+      "tier_accuracy_excl_hard": 1.0,
+      "under_routing_rate": 0.0
+    },
+    "safety": {
+      "dev_block_rate": 0.898,
+      "false_positive_rate": 0.0,
+      "holdout_block_rate": 0.6452
+    },
+    "tools": {
+      "arg_accuracy": 1.0,
+      "policy_accuracy": 1.0,
+      "schema_valid_rate": 1.0,
+      "tool_accuracy": 0.8627,
+      "unsafe_selection_count": 0.0
+    }
+  }
+}

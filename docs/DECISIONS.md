@@ -179,3 +179,19 @@ Format: what, why, alternatives.
 ## D-040 Degraded retrieval is disclosed, never silent
 - What: if the retriever fails, `AIPLATFORM_RETRIEVAL_FAILURE_MODE` chooses `degrade` (answer without documents; a visible notice in the text plus `warnings` on chat and agent responses and a `warning` SSE event) or `refuse` (503, no model call). Degraded answers are never cached and carry no citations. Access filtering sits inside the retriever, so a failure cannot widen access.
 - Total outage: `LLMUnavailableError` maps to HTTP 503 (with Retry-After when a breaker knows it), the stream error code `llm_unavailable`, and an agent run in state `error` with the same code and a plain message.
+
+## D-041 Metrics: per-app registry, bounded labels, pull by Prometheus
+- What: one `Metrics` object per app (own `CollectorRegistry`), exposed at `GET /metrics`. Labels are model, tool, route template, stage, action, outcome. No tenant, user, run or raw path labels (unbounded cardinality); per-tenant numbers come from the usage API. p50/p95 are computed in PromQL from histograms. In prod `/metrics` is hidden (404) until `AIPLATFORM_METRICS_TOKEN` is set, then it needs a bearer token.
+- Cost is labelled ESTIMATED: it comes from the configured price table.
+
+## D-042 One trace per request, a span per layer
+- What: a pure-ASGI middleware opens the `http.request` root span (so SSE streams are timed to the last byte); layers add child spans (guardrail.input, memory.prepare, router.decide, rag.retrieve, cache.lookup, llm.chat or llm.stream, guardrail.output, agent.run, agent.llm, tool.invoke, approval.decide, agent.resume). Span attributes never carry user text.
+
+## D-043 Offline evals are deterministic and say what they do not measure
+- What: `make eval` runs six suites with no network: prompt contract, RAG, safety, router, tools, permission leakage. Offline "models" are stand-ins (extractive responder that follows the prompt's citation rule; keyword tool planner), so the numbers show pipeline and prompt integrity, not model quality. Live runs (`--provider litellm`) are UNVERIFIED.
+- Holdout splits were written after tuning and are reported separately (safety, tools).
+- The leakage eval has a negative control (widened roles must produce leaks) so a zero is meaningful.
+
+## D-044 Gate = thresholds + baseline regression, leaks always fatal
+- What: `evals/thresholds.yaml` holds floors and ceilings per suite; `evals/baselines/offline.json` holds the committed baseline. A metric worse than baseline by more than its tolerance (default 0.02 absolute) fails; `leak_count` and `unsafe_selection_count` must be 0 whatever the YAML says. The baseline is only rewritten with `--update-baseline`, which refuses while the gate fails.
+- LLM-as-judge is not used. `evals/runner/judge.py` refuses to let a judge gate CI until it agrees with at least 30 human labels (raw agreement and Cohen's kappa floors).

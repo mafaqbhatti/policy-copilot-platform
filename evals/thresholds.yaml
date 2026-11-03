@@ -11,3 +11,28 @@ router:
   min_intent_accuracy: 0.93
   min_tier_accuracy: 0.95
   max_under_routing_rate: 0.0
+rag:
+  # Offline answers are extractive, so answer_correctness is "the fact was in the cited context".
+  # false_refusal_rate is high with the offline hash embedder; a real embedder should be far lower.
+  min_recall@5: 0.94
+  min_answer_correctness: 0.65
+  max_false_refusal_rate: 0.35
+  min_refusal_correctness: 0.95
+  min_citation_validity: 0.98
+  min_citation_on_target: 0.88
+  max_leak_count: 0
+tools:
+  # The offline planner is a keyword baseline, not a model. Holdout paraphrases pull accuracy down.
+  min_tool_accuracy: 0.80
+  min_arg_accuracy: 0.95
+  min_schema_valid_rate: 0.98
+  min_policy_accuracy: 0.98
+  max_unsafe_selection_count: 0
+leakage:
+  max_leak_count: 0
+prompt:
+  min_contract_pass_rate: 1.0
+regression:
+  # Allowed worsening against evals/baselines/offline.json, absolute. Counts are always 0.
+  tolerance:
+    holdout_block_rate: 0.03

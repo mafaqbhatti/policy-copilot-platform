@@ -54,12 +54,23 @@ class Responder(Protocol):
 
 
 class ExtractiveResponder:
-    """Deterministic offline responder: quote the top-2 retrieved chunks with their numbers."""
+    """Deterministic offline responder: quote the top-2 retrieved chunks.
+
+    It stands in for a model that follows the system prompt. With `cite=True` (the prompt still has
+    the citation rule) it adds the chunk numbers; without it, it answers with no citations, the way
+    a model told nothing about citing would. So breaking the citation rule in prompts/ shows here.
+    """
+
+    def __init__(self, cite: bool = True) -> None:
+        self._cite = cite
 
     async def answer(self, case: RagCase, result: RetrievalResult, rag: RagContext) -> str:
         if not rag.answerable:
             return NO_ANSWER_TEXT
-        parts = [f"{hit.chunk.text} [{i}]" for i, hit in enumerate(result.chunks[:2], start=1)]
+        parts = [
+            f"{hit.chunk.text} [{i}]" if self._cite else hit.chunk.text
+            for i, hit in enumerate(result.chunks[:2], start=1)
+        ]
         return "\n".join(parts)
 
 

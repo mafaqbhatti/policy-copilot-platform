@@ -1,0 +1,13 @@
+# Example scrape config. UNVERIFIED: not run against a real Prometheus in the build sandbox.
+global:
+  scrape_interval: 15s
+scrape_configs:
+  - job_name: aiplatform
+    metrics_path: /metrics
+    # Set AIPLATFORM_METRICS_TOKEN on the API and put the same value in this file. In prod the
+    # endpoint is hidden (404) until a token is configured.
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/aiplatform_metrics_token
+    static_configs:
+      - targets: ["aiplatform:8000"]

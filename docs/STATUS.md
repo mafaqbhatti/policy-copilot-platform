@@ -74,9 +74,9 @@ Single source of truth. Tick a task and commit in the same step.
 - [x] Retry/backoff/jitter, Retry-After, circuit breaker, fallback chain
 - [x] Degraded modes, no splicing after first token
 - [x] Fault-injection tests via FakeLLMProvider
-- [ ] Prometheus metrics, audit log, Grafana dashboard JSON (UNVERIFIED)
-- [ ] Eval datasets (tools, safety, permission leakage), thresholds.yaml, baselines, CI gate
-- [ ] Regression gate demonstrably fails on a deliberately broken prompt
+- [x] Prometheus metrics, audit log, Grafana dashboard JSON (UNVERIFIED)
+- [x] Eval datasets (tools, safety, permission leakage), thresholds.yaml, baselines, CI gate
+- [x] Regression gate demonstrably fails on a deliberately broken prompt
 - [ ] make check; milestone commit; WIP copy
 
 ## Milestone 7: Hardening and final delivery
