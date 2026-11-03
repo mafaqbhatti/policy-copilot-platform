@@ -113,3 +113,33 @@ async def test_quota_zero_disables_the_quota() -> None:
             assert (
                 await c.post("/v1/chat", json={"message": "hi"}, headers=hdr())
             ).status_code == 200
+
+
+async def test_tenant_budget_caps_everyone_in_the_tenant_but_not_other_tenants() -> None:
+    async with make_client(daily_token_quota=0, tenant_daily_token_budget=5) as c:
+        first = await c.post("/v1/chat", json={"message": "hello there friend"}, headers=hdr())
+        assert first.status_code == 200
+        for user in ("alice", "bob", "carol"):  # a different user in the same tenant is capped too
+            r = await c.post("/v1/chat", json={"message": "hi"}, headers=hdr(user))
+            assert (
+                r.status_code == 429 and r.json()["detail"] == "tenant daily token budget exhausted"
+            )
+            assert int(r.headers["retry-after"]) >= 1
+        other = await c.post(
+            "/v1/chat", json={"message": "hi"}, headers=hdr("dan", tenant="globex")
+        )
+        assert other.status_code == 200
+
+
+async def test_tenant_budget_zero_disables_it_and_quota_store_sums_per_tenant() -> None:
+    q = InMemoryQuotaStore()
+    await q.add("acme", "alice", 10)
+    await q.add("acme", "bob", 5)
+    await q.add("globex", "alice", 99)
+    assert await q.tenant_used("acme") == 15 and await q.tenant_used("globex") == 99
+    assert await q.delete_user("acme", "alice") == 1
+    assert await q.tenant_used("acme") == 5
+    async with make_client(daily_token_quota=0, tenant_daily_token_budget=0) as c:
+        for _ in range(3):
+            r = await c.post("/v1/chat", json={"message": "hi"}, headers=hdr())
+            assert r.status_code == 200

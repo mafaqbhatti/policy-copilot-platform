@@ -13,6 +13,7 @@ from aiplatform.agent.factory import AgentBundle, build_agent, build_audit
 from aiplatform.agent.run_store import InMemoryRunStore, RunStore
 from aiplatform.agent.stream import GenerationStream
 from aiplatform.agent.turn import TurnRunner
+from aiplatform.api.admin_routes import router as admin_router
 from aiplatform.api.agent_routes import router as agent_router
 from aiplatform.api.chat import router as chat_router
 from aiplatform.api.context import Authenticator
@@ -23,6 +24,7 @@ from aiplatform.api.stream_route import router as stream_router
 from aiplatform.auth.factory import build_authenticator
 from aiplatform.cache.factory import CacheBundle, build_cache
 from aiplatform.config import Settings, get_settings
+from aiplatform.db.engine import make_engine
 from aiplatform.gateway.base import LLMClient
 from aiplatform.gateway.factory import build_resilient_client, load_price_table
 from aiplatform.guardrails.base import AllowAllGuard, OutputGuard
@@ -39,7 +41,9 @@ from aiplatform.policy.engine import PolicyEngine
 from aiplatform.prompts.loader import PromptStore
 from aiplatform.prompts.tenants import StaticTenantConfigProvider, TenantConfigProvider
 from aiplatform.resilience import ResilienceStats
+from aiplatform.retention import RetentionService
 from aiplatform.retrieval.base import KnowledgeRepository
+from aiplatform.retrieval.ingest import IngestPipeline, IngestService
 from aiplatform.retrieval.retriever import Retriever
 from aiplatform.router.rules import RuleRouter
 
@@ -65,6 +69,7 @@ def create_app(
     guardrails: GuardrailService | None = None,
     cache: CacheBundle | None = None,
     router: RuleRouter | None = None,
+    retention: RetentionService | None = None,
 ) -> FastAPI:
     """Build the app. Bad configuration raises here, so the process fails fast at startup."""
     settings = settings or get_settings()
@@ -174,6 +179,25 @@ def create_app(
         )
     app.state.agent = agent
     app.state.audit = audit
+    app.state.retention = retention or RetentionService(
+        make_engine(settings.db_url), memory, limits.quota
+    )
+    app.state.ingest = (
+        IngestService(
+            knowledge,
+            IngestPipeline(
+                knowledge,
+                llm_client,
+                embedding_model=settings.embedding_model,
+                chunk_size=settings.chunk_size_chars,
+                chunk_overlap=settings.chunk_overlap_chars,
+                max_pdf_pages=settings.ingest_max_pdf_pages,
+                obs=observability,
+            ),
+        )
+        if knowledge is not None
+        else None
+    )
     if authenticator is None:
         authenticator = build_authenticator(settings)
     app.state.authenticator = authenticator
@@ -195,4 +219,5 @@ def create_app(
     app.include_router(stream_router)
     app.include_router(memory_router)
     app.include_router(agent_router)
+    app.include_router(admin_router)
     return app

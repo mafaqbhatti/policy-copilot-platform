@@ -92,6 +92,7 @@ class AuditLog(SqlStore):
         limit: int = 100,
         action: str | None = None,
         run_id: str | None = None,
+        cursor: tuple[datetime, str] | None = None,  # (ts, audit_id) of the last row seen
     ) -> list[AuditEntry]:
         def work(c: Connection) -> list[AuditEntry]:
             stmt = sa.select(al).where(al.c.tenant_id == tenant_id)
@@ -99,6 +100,11 @@ class AuditLog(SqlStore):
                 stmt = stmt.where(al.c.action == action)
             if run_id:
                 stmt = stmt.where(al.c.run_id == run_id)
+            if cursor is not None:
+                ts, last_id = cursor
+                stmt = stmt.where(
+                    sa.or_(al.c.ts < ts, sa.and_(al.c.ts == ts, al.c.audit_id > last_id))
+                )
             stmt = stmt.order_by(al.c.ts.desc(), al.c.audit_id).limit(min(limit, 500))
             return [AuditEntry.model_validate(r._mapping) for r in c.execute(stmt).all()]
 

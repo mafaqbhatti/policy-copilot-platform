@@ -80,7 +80,8 @@ Single source of truth. Tick a task and commit in the same step.
 - [x] make check; milestone commit; WIP copy
 
 ## Milestone 7: Hardening and final delivery
-- [ ] Admin API, budget caps, retention/delete-user-data, health/readiness, graceful shutdown
+- [x] Admin API, budget caps, retention/delete-user-data (tests: tests/integration/test_admin_api.py)
+- [ ] Health/readiness, graceful shutdown, production bootstrap + CLI
 - [ ] Threat-model tests for each item in THREAT_MODEL.md
 - [ ] Load test on dev adapters (real numbers, labeled as non-production)
 - [ ] README with quickstart, runbook, demo script, LICENSE, CONTRIBUTING

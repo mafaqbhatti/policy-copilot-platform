@@ -14,6 +14,7 @@ role_inheritance:
   it: [employee]
   finance: [employee]
   exec: [employee]
+  tenant-admin: [employee]
 
 default_approval:
   approver_roles: [it-admin]
@@ -66,3 +67,15 @@ rules:
   - id: audit-read
     roles: [it-admin]
     actions: [audit.read]
+
+  # Tenant administration. Every admin action is limited to the admin's own tenant by the route.
+  - id: tenant-admin
+    roles: [tenant-admin]
+    actions:
+      - audit.read
+      - admin.audit.export
+      - admin.ingest
+      - admin.user.delete
+      - admin.retention.purge
+      - admin.usage.read
+      - admin.memory.write

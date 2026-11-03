@@ -106,7 +106,12 @@ class Settings(BaseSettings):
     tenant_rate_limit_per_min: float = Field(default=600, gt=0)
     tenant_rate_limit_burst: int = Field(default=100, ge=1)
     daily_token_quota: int = Field(default=200_000, ge=0)  # per user per UTC day; 0 disables
+    # Cap for a whole tenant per UTC day (denial of wallet); 0 disables. May overshoot by one call.
+    tenant_daily_token_budget: int = Field(default=2_000_000, ge=0)
     policy_path: Path = Path("config/policy.yaml")
+    # Admin ingestion reads only below this folder; a request names a sub-folder of it.
+    ingest_root: Path = Path("evals/corpus")
+    retention_days: int = Field(default=0, ge=0)  # 0: no scheduled purge; admin can still purge
 
     # Agent loop, tools and approvals (layers 06 and 08).
     agent_enabled: bool = True

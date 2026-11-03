@@ -195,3 +195,16 @@ Format: what, why, alternatives.
 ## D-044 Gate = thresholds + baseline regression, leaks always fatal
 - What: `evals/thresholds.yaml` holds floors and ceilings per suite; `evals/baselines/offline.json` holds the committed baseline. A metric worse than baseline by more than its tolerance (default 0.02 absolute) fails; `leak_count` and `unsafe_selection_count` must be 0 whatever the YAML says. The baseline is only rewritten with `--update-baseline`, which refuses while the gate fails.
 - LLM-as-judge is not used. `evals/runner/judge.py` refuses to let a judge gate CI until it agrees with at least 30 human labels (raw agreement and Cohen's kappa floors).
+
+## D-045 Tenant-wide daily token budget on top of the per-user quota
+- What: `tenant_daily_token_budget` (default 2,000,000, 0 disables) caps the sum of all users' tokens per UTC day for one tenant. Over budget gives 429 with Retry-After until UTC midnight. One noisy user can no longer spend a whole tenant's allowance, and one tenant cannot affect another.
+- Like the per-user quota it can overshoot by one in-flight request (the count is added after the answer).
+
+## D-046 Deleting a user's data keeps tickets and the audit log
+- What: `DELETE /v1/admin/users/{id}/data` removes conversations, memory facts, finished agent runs (with steps and finished approvals) and daily usage rows. Runs that are still active are skipped and counted (`skipped_active_runs`), so an open approval is never silently dropped.
+- Tickets (system of record for the business) and the audit log (security evidence) are kept on purpose. The audit log stores ids, never message text, so it holds no raw content from the erased conversations.
+- `POST /v1/admin/retention/purge` applies the same rule by age; `retention_days` is the configured default (0 = never purge automatically).
+
+## D-047 Admin API is a tenant-admin role, acts on the caller's tenant only
+- What: every `/v1/admin/*` route goes through the policy engine (`tenant-admin` rule; `it-admin` is not enough), uses the tenant from the token, audits both allows and denials, and ingests only from folders inside `ingest_root` (no `..`, absolute path or symlink escape).
+- Audit export is NDJSON, paged with a (timestamp, id) cursor so rows sharing a timestamp are never skipped, capped by `max_rows`, and the export itself is audited.

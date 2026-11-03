@@ -27,7 +27,11 @@ def seconds_until_utc_midnight(now: datetime | None = None) -> int:
 class QuotaStore(Protocol):
     async def used(self, tenant_id: str, user_id: str) -> int: ...
 
+    async def tenant_used(self, tenant_id: str) -> int: ...
+
     async def add(self, tenant_id: str, user_id: str, tokens: int) -> None: ...
+
+    async def delete_user(self, tenant_id: str, user_id: str) -> int: ...
 
 
 class InMemoryQuotaStore:
@@ -37,8 +41,18 @@ class InMemoryQuotaStore:
     async def used(self, tenant_id: str, user_id: str) -> int:
         return self._tokens[(tenant_id, user_id, today())]
 
+    async def tenant_used(self, tenant_id: str) -> int:
+        day = today()
+        return sum(v for (t, _, d), v in self._tokens.items() if t == tenant_id and d == day)
+
     async def add(self, tenant_id: str, user_id: str, tokens: int) -> None:
         self._tokens[(tenant_id, user_id, today())] += max(tokens, 0)
+
+    async def delete_user(self, tenant_id: str, user_id: str) -> int:
+        keys = [k for k in self._tokens if k[0] == tenant_id and k[1] == user_id]
+        for key in keys:
+            del self._tokens[key]
+        return len(keys)
 
 
 class SqlQuotaStore(SqlStore):
@@ -50,6 +64,26 @@ class SqlQuotaStore(SqlStore):
                 )
             ).first()
             return int(row[0]) if row else 0
+
+        return await self._run(tenant_id, work)
+
+    async def tenant_used(self, tenant_id: str) -> int:
+        def work(c: Connection) -> int:
+            total = c.execute(
+                sa.select(sa.func.coalesce(sa.func.sum(uc.c.tokens), 0)).where(
+                    uc.c.tenant_id == tenant_id, uc.c.day == today()
+                )
+            ).scalar_one()
+            return int(total)
+
+        return await self._run(tenant_id, work)
+
+    async def delete_user(self, tenant_id: str, user_id: str) -> int:
+        def work(c: Connection) -> int:
+            result = c.execute(
+                sa.delete(uc).where(uc.c.tenant_id == tenant_id, uc.c.user_id == user_id)
+            )
+            return int(result.rowcount or 0)
 
         return await self._run(tenant_id, work)
 

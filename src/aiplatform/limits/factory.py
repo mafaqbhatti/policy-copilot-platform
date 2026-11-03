@@ -12,4 +12,5 @@ def build_limits(settings: Settings, quota: QuotaStore | None = None) -> LimitsS
         InMemoryRateLimiter(settings.tenant_rate_limit_per_min, settings.tenant_rate_limit_burst),
         quota or InMemoryQuotaStore(),
         daily_token_quota=settings.daily_token_quota,
+        tenant_daily_token_budget=settings.tenant_daily_token_budget,
     )
