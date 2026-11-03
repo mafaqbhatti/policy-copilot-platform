@@ -2,8 +2,8 @@
 
 Single source of truth. Tick a task and commit in the same step.
 
-- Current milestone: 6
-- Next action: Milestone 6: Prometheus metrics, audit export, eval datasets, baselines, CI gate
+- Current milestone: 7
+- Next action: Milestone 7: admin API (ingest, audit export), budget caps, retention, health/readiness, threat-model tests, load test, docs, Docker, zip
 
 ## Milestone 0: Scaffold, layers 01 and 02
 - [x] git init, repo directory layout
@@ -77,7 +77,7 @@ Single source of truth. Tick a task and commit in the same step.
 - [x] Prometheus metrics, audit log, Grafana dashboard JSON (UNVERIFIED)
 - [x] Eval datasets (tools, safety, permission leakage), thresholds.yaml, baselines, CI gate
 - [x] Regression gate demonstrably fails on a deliberately broken prompt
-- [ ] make check; milestone commit; WIP copy
+- [x] make check; milestone commit; WIP copy
 
 ## Milestone 7: Hardening and final delivery
 - [ ] Admin API, budget caps, retention/delete-user-data, health/readiness, graceful shutdown

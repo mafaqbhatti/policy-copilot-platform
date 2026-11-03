@@ -98,6 +98,10 @@ Bugs found by the new tests: tool error codes `too_many_calls`, `approval_reject
 | Read tools retried once; write and destructive tools make exactly one backend call on failure or timeout | VERIFIED | `pytest tests/tools/test_registry.py -q` | passed |
 | Real provider error mapping (429 / 5xx / timeout and Retry-After from litellm) | UNVERIFIED | needs a live key | VERIFY marker in litellm_adapter.py |
 
+### Milestone 6 totals
+
+`make check`: 571 passed, 58 skipped, 4 deselected, ruff and mypy strict clean. Full run with local Postgres 16 and Redis 7: 628 passed, 5 skipped.
+
 ### Milestone 6 (layer 12 and eval gate)
 
 | Claim | Status | Command | Result |
