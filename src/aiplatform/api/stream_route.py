@@ -18,6 +18,7 @@ from aiplatform.api.guard_hooks import gate_input, output_guard_for
 from aiplatform.api.limits_dep import limited_context
 from aiplatform.api.memory_hooks import prepare_memory
 from aiplatform.api.rag import citation_infos, retrieve_context
+from aiplatform.api.route_hooks import decide_route
 from aiplatform.api.sse import sse_frames
 from aiplatform.gateway import ChatParams
 from aiplatform.prompts.composer import build_messages, compose_system_prompt
@@ -54,7 +55,9 @@ async def chat_stream(
         return _response(refused, settings)
     message = verdict.text
     mem = await prepare_memory(state, ctx, conversation_id, message)
-    rag = await retrieve_context(state, ctx, message)
+    decision = decide_route(state, message, history_messages=len(mem.history) if mem else 0)
+    smalltalk = decision is not None and decision.intent == "smalltalk"
+    rag = None if smalltalk else await retrieve_context(state, ctx, message)
     if rag is not None and not rag.answerable:
         canned = runner.canned(
             ctx,
@@ -74,7 +77,7 @@ async def chat_stream(
         ],
     )
     params = ChatParams(
-        model=settings.model_for_tier("standard"),
+        model=decision.model if decision else settings.model_for_tier("standard"),
         timeout_s=settings.llm_timeout_s,
         request_id=ctx.trace_id,
     )
@@ -84,7 +87,10 @@ async def chat_stream(
         messages,
         None,
         params,
-        prompt_attributes=composed.trace_attributes(),
+        prompt_attributes={
+            **composed.trace_attributes(),
+            **(decision.trace_attributes() if decision else {}),
+        },
         citations=citation_infos(rag),
         user_text=message,
         guard=output_guard_for(state, ctx, composed.text, rag),

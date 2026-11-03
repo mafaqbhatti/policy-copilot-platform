@@ -19,6 +19,7 @@ from aiplatform.api.context import Authenticator
 from aiplatform.api.memory_routes import router as memory_router
 from aiplatform.api.stream_route import router as stream_router
 from aiplatform.auth.factory import build_authenticator
+from aiplatform.cache.factory import CacheBundle, build_cache
 from aiplatform.config import Settings, get_settings
 from aiplatform.gateway import build_llm_client
 from aiplatform.gateway.base import LLMClient
@@ -38,6 +39,7 @@ from aiplatform.prompts.loader import PromptStore
 from aiplatform.prompts.tenants import StaticTenantConfigProvider, TenantConfigProvider
 from aiplatform.retrieval.base import KnowledgeRepository
 from aiplatform.retrieval.retriever import Retriever
+from aiplatform.router.rules import RuleRouter
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
@@ -59,6 +61,8 @@ def create_app(
     policy: PolicyEngine | None = None,
     agent: AgentBundle | None = None,
     guardrails: GuardrailService | None = None,
+    cache: CacheBundle | None = None,
+    router: RuleRouter | None = None,
 ) -> FastAPI:
     """Build the app. Bad configuration raises here, so the process fails fast at startup."""
     settings = settings or get_settings()
@@ -73,6 +77,8 @@ def create_app(
             await bundle.registry.aclose()
         if app.state.memory is not None:
             await app.state.memory.drain()
+        if app.state.cache is not None:
+            await app.state.cache.backend.aclose()
 
     app = FastAPI(title="aiplatform", version="0.1.0", lifespan=lifespan)
     llm_client = llm or build_llm_client(settings)
@@ -133,6 +139,16 @@ def create_app(
             GuardrailPolicyProvider.from_file(settings.guardrails_path), audit
         )
     app.state.guardrails = guardrails
+    app.state.cache = cache or build_cache(settings, llm_client)
+    app.state.router = router or (
+        RuleRouter(
+            {t: settings.model_for_tier(t) for t in ("fast", "standard", "strong")},
+            allow_cheaper=settings.router_cheaper_tiers,
+            long_input_chars=settings.router_long_input_chars,
+        )
+        if settings.router_enabled
+        else None
+    )
     if agent is None and settings.agent_enabled:
         agent = build_agent(
             settings,

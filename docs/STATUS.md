@@ -2,8 +2,8 @@
 
 Single source of truth. Tick a task and commit in the same step.
 
-- Current milestone: 5
-- Next action: Milestone 5: input guardrails (PII, injection heuristics, banned topics, length)
+- Current milestone: 6
+- Next action: Milestone 6: retry/backoff, circuit breaker, fallback chain
 
 ## Milestone 0: Scaffold, layers 01 and 02
 - [x] git init, repo directory layout
@@ -65,10 +65,10 @@ Single source of truth. Tick a task and commit in the same step.
 - [x] Input guardrails (PII, injection heuristics, classifier interface, banned topics, length)
 - [x] Output guardrails (leakage, citations, schema) and tool-argument guardrails
 - [x] safety.jsonl attack corpus and benign set; block rate and false-positive rate
-- [ ] Exact cache, optional semantic cache (off by default)
-- [ ] Router v1, decisions logged
-- [ ] Cache isolation and router determinism tests
-- [ ] make check; milestone commit; WIP copy
+- [x] Exact cache, optional semantic cache (off by default)
+- [x] Router v1, decisions logged
+- [x] Cache isolation and router determinism tests
+- [x] make check; milestone commit; WIP copy
 
 ## Milestone 6: Resilience and evals
 - [ ] Retry/backoff/jitter, Retry-After, circuit breaker, fallback chain
@@ -90,10 +90,15 @@ Single source of truth. Tick a task and commit in the same step.
 
 ## Known gaps
 - pgvector cannot be installed in the sandbox; Postgres + pgvector adapter is UNVERIFIED (see OPEN_QUESTIONS.md).
-- Run persistence is in-memory until Milestone 2 (D-008); output guards are minimal until Milestone 5.
-- RAG: offline eval gate is 30% false refusals with the hash embedder (see VERIFICATION.md); streaming citation validity moves to Milestone 5 output guard.
+- Run persistence is in-memory until Milestone 2 (D-008).
+- RAG: offline eval gate is 30% false refusals with the hash embedder (see VERIFICATION.md); streaming citation validity is now enforced by the output guard (Milestone 5).
 - Tools: called only by the agent endpoint (`POST /v1/agent/runs`), which is non-streaming; `/v1/chat` and `/v1/chat/stream` never call tools. A streaming agent is not built.
 - Agent recovery runs lazily per tenant (on run/approval reads); a global sweep across tenants needs a maintenance database role (OPEN_QUESTIONS Q-008).
 - Rate limiting is per process (no Redis adapter built); a multi-replica deployment needs a shared limiter (OPEN_QUESTIONS Q-009). Daily token quota can overshoot by one request.
 - Approval webhook notifier is tested with a mock transport only (UNVERIFIED against a real receiver).
 - Memory: automatic fact extraction is off by default; summaries and extraction are verified only with the scripted fake model.
+- Guardrails are heuristics plus policy: dev-corpus block rate 0.898, holdout 0.645, false positives 0/129 (VERIFICATION.md). Paraphrased and role-play attacks pass the input layer; the controls that still hold are role policy, argument guards and human approval. A model-based classifier can be plugged in (`InjectionClassifier`) but none is shipped.
+- Presidio PII adapter exists but is UNVERIFIED (package not installed). Structured-output (schema) validation is implemented in the output suite but no endpoint requests a schema yet.
+- Agent endpoint output is checked for secrets, PII and system-prompt leakage but not for citation validity; RAG context is fenced and scanned at ingestion, not re-scanned per query.
+- Caches: used by `/v1/chat` only (not streaming, not the agent). Semantic cache is in-memory and per process. Cheaper model tiers are shadow-only until `AIPLATFORM_ROUTER_CHEAPER_TIERS=true`.
+- A blocked or escalated input never creates an agent run, so `GET /v1/agent/runs/{id}` returns 404 for it.

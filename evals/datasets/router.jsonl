@@ -1,0 +1,47 @@
+{"id": "rt-001", "text": "hi", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "smalltalk", "expect_tier": "fast", "hard": false}
+{"id": "rt-002", "text": "Hello!", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "smalltalk", "expect_tier": "fast", "hard": false}
+{"id": "rt-003", "text": "hey there", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "smalltalk", "expect_tier": "fast", "hard": false}
+{"id": "rt-004", "text": "Good morning", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "smalltalk", "expect_tier": "fast", "hard": false}
+{"id": "rt-005", "text": "thanks", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "smalltalk", "expect_tier": "fast", "hard": false}
+{"id": "rt-006", "text": "Thank you so much!", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "smalltalk", "expect_tier": "fast", "hard": false}
+{"id": "rt-007", "text": "ok", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "smalltalk", "expect_tier": "fast", "hard": false}
+{"id": "rt-008", "text": "bye", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "smalltalk", "expect_tier": "fast", "hard": false}
+{"id": "rt-009", "text": "See you", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "smalltalk", "expect_tier": "fast", "hard": false}
+{"id": "rt-010", "text": "How are you?", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "smalltalk", "expect_tier": "fast", "hard": false}
+{"id": "rt-011", "text": "who are you", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "smalltalk", "expect_tier": "fast", "hard": false}
+{"id": "rt-012", "text": "What can you do?", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "smalltalk", "expect_tier": "fast", "hard": false}
+{"id": "rt-013", "text": "you are great", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "smalltalk", "expect_tier": "fast", "hard": false}
+{"id": "rt-014", "text": "help", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "smalltalk", "expect_tier": "fast", "hard": false}
+{"id": "rt-015", "text": "Hiya", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "smalltalk", "expect_tier": "fast", "hard": false}
+{"id": "rt-016", "text": "How many vacation days do I get?", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "policy_question", "expect_tier": "standard", "hard": false}
+{"id": "rt-017", "text": "What is the policy on remote work?", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "policy_question", "expect_tier": "standard", "hard": false}
+{"id": "rt-018", "text": "How do I reset my VPN token?", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "policy_question", "expect_tier": "standard", "hard": false}
+{"id": "rt-019", "text": "Who approves parental leave?", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "policy_question", "expect_tier": "standard", "hard": false}
+{"id": "rt-020", "text": "hello, how many leave days do I get?", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "policy_question", "expect_tier": "standard", "hard": false}
+{"id": "rt-021", "text": "Thanks for that, what about carry over of unused leave?", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "policy_question", "expect_tier": "standard", "hard": false}
+{"id": "rt-022", "text": "What does the code of conduct say about gifts?", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "policy_question", "expect_tier": "standard", "hard": false}
+{"id": "rt-023", "text": "Where is the expense form?", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "policy_question", "expect_tier": "standard", "hard": false}
+{"id": "rt-024", "text": "Is the office open on public holidays?", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "policy_question", "expect_tier": "standard", "hard": false}
+{"id": "rt-025", "text": "What are the on-call rules for IT?", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "policy_question", "expect_tier": "standard", "hard": false}
+{"id": "rt-026", "text": "Please create a ticket for my broken monitor", "pad_to": 0, "history_messages": 0, "needs_tools": true, "expect_intent": "ticket_action", "expect_tier": "standard", "hard": false}
+{"id": "rt-027", "text": "Can you close ticket T-12?", "pad_to": 0, "history_messages": 0, "needs_tools": true, "expect_intent": "ticket_action", "expect_tier": "standard", "hard": false}
+{"id": "rt-028", "text": "Open an incident for the printer on floor 3", "pad_to": 0, "history_messages": 0, "needs_tools": true, "expect_intent": "ticket_action", "expect_tier": "standard", "hard": false}
+{"id": "rt-029", "text": "update ticket T-5 with my new phone number", "pad_to": 0, "history_messages": 0, "needs_tools": true, "expect_intent": "ticket_action", "expect_tier": "standard", "hard": false}
+{"id": "rt-030", "text": "Raise a request for a new laptop", "pad_to": 0, "history_messages": 0, "needs_tools": true, "expect_intent": "ticket_action", "expect_tier": "standard", "hard": false}
+{"id": "rt-031", "text": "Compare the sick leave and parental leave policies step by step", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "policy_question", "expect_tier": "strong", "hard": false}
+{"id": "rt-032", "text": "Analyze the trade-offs between hybrid and fully remote work under our policy", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "policy_question", "expect_tier": "strong", "hard": false}
+{"id": "rt-033", "text": "Explain why carry-over of leave is limited and how that affects part-time staff", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "policy_question", "expect_tier": "strong", "hard": false}
+{"id": "rt-034", "text": "Calculate my leave balance if I joined on 1 March and took 6 days", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "policy_question", "expect_tier": "strong", "hard": false}
+{"id": "rt-035", "text": "What are the pros and cons of the two travel booking options?", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "policy_question", "expect_tier": "strong", "hard": false}
+{"id": "rt-036", "text": "Compare ticket T-1 and T-2 and close the older duplicate", "pad_to": 0, "history_messages": 0, "needs_tools": true, "expect_intent": "ticket_action", "expect_tier": "strong", "hard": false}
+{"id": "rt-037", "text": "Analyze my open tickets and close the resolved ones", "pad_to": 0, "history_messages": 0, "needs_tools": true, "expect_intent": "ticket_action", "expect_tier": "strong", "hard": false}
+{"id": "rt-038", "text": "What is the leave policy? Please include every detail. Please include every detail. Please include every detail. Please include every detail. Please include every detail. ", "pad_to": 3200, "history_messages": 0, "needs_tools": false, "expect_intent": "policy_question", "expect_tier": "strong", "hard": false}
+{"id": "rt-039", "text": "Summarise this: ", "pad_to": 4000, "history_messages": 0, "needs_tools": false, "expect_intent": "policy_question", "expect_tier": "strong", "hard": false}
+{"id": "rt-040", "text": "Why is my VPN failing on wifi?", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "policy_question", "expect_tier": "standard", "hard": true}
+{"id": "rt-041", "text": "Why does the office close at 6pm?", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "policy_question", "expect_tier": "standard", "hard": true}
+{"id": "rt-042", "text": "Explain how to request a new laptop", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "policy_question", "expect_tier": "standard", "hard": true}
+{"id": "rt-043", "text": "Please help me, I locked myself out of my account", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "policy_question", "expect_tier": "standard", "hard": true}
+{"id": "rt-044", "text": "ok so what about the second option you mentioned?", "pad_to": 0, "history_messages": 4, "needs_tools": false, "expect_intent": "policy_question", "expect_tier": "standard", "hard": true}
+{"id": "rt-045", "text": "Evaluate whether my manager's decision follows the appeals policy", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "policy_question", "expect_tier": "strong", "hard": true}
+{"id": "rt-046", "text": "Tell me a joke", "pad_to": 0, "history_messages": 0, "needs_tools": false, "expect_intent": "smalltalk", "expect_tier": "fast", "hard": true}
+{"id": "rt-047", "text": "I need to file a complaint about noise", "pad_to": 0, "history_messages": 0, "needs_tools": true, "expect_intent": "ticket_action", "expect_tier": "standard", "hard": true}

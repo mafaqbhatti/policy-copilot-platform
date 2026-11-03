@@ -10,11 +10,13 @@ from pydantic import BaseModel, Field
 
 from aiplatform.agent.events import CitationInfo
 from aiplatform.api.authz import authorize
+from aiplatform.api.cache_hooks import open_session
 from aiplatform.api.context import RequestContext
 from aiplatform.api.guard_hooks import gate_input, guard_final_text, output_guard_for
 from aiplatform.api.limits_dep import limited_context
 from aiplatform.api.memory_hooks import prepare_memory, record_turn
 from aiplatform.api.rag import citation_infos, retrieve_context
+from aiplatform.api.route_hooks import RouteOut, decide_route, route_out
 from aiplatform.gateway import ChatParams
 from aiplatform.gateway.base import LLMClient
 from aiplatform.gateway.types import (
@@ -63,6 +65,8 @@ class ChatResponse(BaseModel):
     citations: list[CitationInfo] = Field(default_factory=list)
     invalid_citations: list[int] = Field(default_factory=list)
     retrieval_id: str | None = None
+    route: RouteOut | None = None
+    cache: str | None = None  # "exact" or "semantic" when served from the cache
 
 
 def _http_error(exc: LLMError) -> HTTPException:
@@ -102,11 +106,17 @@ async def chat(
         )  # fmt: skip
     message = verdict.text
     mem = await prepare_memory(state, ctx, conversation_id, message)
-    rag = await retrieve_context(state, ctx, message)
+    history = mem.history if mem else []
+    decision = decide_route(state, message, history_messages=len(history))
+    smalltalk = decision is not None and decision.intent == "smalltalk"
+    rag = (
+        None if smalltalk else await retrieve_context(state, ctx, message)
+    )  # no "don't know" for hello
     if rag is not None and not rag.answerable:
         canned = _canned_response(
-            state, ctx, body, conversation_id, composed.trace_attributes(), rag.retrieval_id
-        )
+            state, ctx, body, conversation_id, composed.trace_attributes(), rag.retrieval_id,
+            route=route_out(decision),
+        )  # fmt: skip
         await record_turn(state, ctx, conversation_id, canned.run_id, message, canned.message)
         return canned
     messages = build_messages(
@@ -119,19 +129,28 @@ async def chat(
         ],
     )
     params = ChatParams(
-        model=settings.model_for_tier("standard"),
+        model=decision.model if decision else settings.model_for_tier("standard"),
         timeout_s=settings.llm_timeout_s,
         request_id=ctx.trace_id,
     )
-    try:
-        resp = await llm.chat(messages, params=params)
-    except LLMError as exc:
-        raise _http_error(exc) from exc
+    session = open_session(
+        state, ctx, messages=messages, params=params, prompt_hash=composed.content_hash, rag=rag,
+        memory_used=bool(mem and mem.untrusted), history_messages=len(history), query=message,
+    )  # fmt: skip
+    resp = await session.lookup(ctx.trace_id or "") if session else None
+    if resp is None:
+        try:
+            resp = await llm.chat(messages, params=params)
+        except LLMError as exc:
+            raise _http_error(exc) from exc
 
     attrs = composed.trace_attributes()
     run_id = uuid.uuid4().hex
     guard = output_guard_for(state, ctx, composed.text, rag)
     reply = await guard_final_text(state, ctx, guard, resp.message.content, run_id)
+    if session is not None and session.kind is None and reply == resp.message.content:
+        if resp.finish_reason == "stop":  # only complete, unmodified, guard-approved answers
+            await session.store(resp)
     invalid: list[int] = []
     if rag is not None:
         # reported as the model wrote it; the shown reply has invalid markers removed
@@ -167,6 +186,8 @@ async def chat(
         prompt=PromptOut(
             ids=attrs["prompt.ids"], versions=attrs["prompt.versions"], hash=attrs["prompt.hash"]
         ),
+        route=route_out(decision),
+        cache=session.kind if session else None,
         citations=citation_infos(rag),
         invalid_citations=invalid,
         retrieval_id=rag.retrieval_id if rag else None,
@@ -183,6 +204,7 @@ def _canned_response(
     *,
     text: str = NO_ANSWER_TEXT,
     finish_reason: str = "stop",
+    route: RouteOut | None = None,
 ) -> ChatResponse:
     """A fixed reply with no model call: no relevant documents, or refused by a guardrail."""
     run_id = uuid.uuid4().hex
@@ -211,4 +233,5 @@ def _canned_response(
             ids=attrs["prompt.ids"], versions=attrs["prompt.versions"], hash=attrs["prompt.hash"]
         ),
         retrieval_id=retrieval_id,
+        route=route,
     )

@@ -148,3 +148,18 @@ Format: what, why, alternatives.
 ## D-032 Recovery is lazy and per tenant
 - What: `AgentRunner.recover(tenant)` expires old approvals, marks stuck executions indeterminate and resumes runs whose decision was recorded but not applied. It runs when a tenant reads a run or the approval list.
 - Why: row level security hides other tenants from the application role, so a startup sweep over all tenants would need a BYPASSRLS maintenance role. Not built; see Q-008.
+
+## D-033 Guardrails decide with rules, report rule ids, and never store the text
+- What: input (length, banned topics, injection score, PII policy), output (PII/secret policy, 8-gram system-prompt leak, citation validity, optional schema and groundedness), tool arguments (URL host allowlist, secrets, size, delimiter spoofing) and tool/document text (indirect injection). Verdict order: block > escalate > redact > allow. `escalate` refuses and leaves an audit entry for review. Policy is per tenant YAML, validated at startup.
+- Why: a refusal must be explainable and auditable without keeping the sensitive text; heuristics are cheap and deterministic, and a classifier can be added behind `InjectionClassifier`.
+- Honest limit: paraphrase and role-play attacks evade rules (holdout block rate 0.645). Guardrails reduce exposure; authorisation (roles, approvals) is what makes a successful injection harmless.
+
+## D-034 Tool results are scanned before the model sees them
+- What: a tool result that scores as an injection is replaced by a fixed notice and audited. Fencing in `<untrusted_context>` and policy checks still apply if the scan is off.
+
+## D-035 The cache key includes everything that decides who may see an answer
+- What: tenant, sorted role set, model, prompt hash, corpus version, chunk ids, conversation, sampling parameters. Requests with tools, personal memory, canned replies, redacted/blocked outputs or non-`stop` finishes are never stored. Hits pass through the output guard again.
+- Semantic cache: off by default; scoped by (tenant, roles, model, prompt, corpus); needs identical chunk ids; first-turn only; a sampled fraction of hits is audited with the similarity.
+
+## D-036 Router v1 is rules, shadow-only for cheaper tiers
+- What: intent (smalltalk, policy_question, ticket_action) and tier from counts and flags. Smalltalk skips retrieval so "thanks" no longer gets the "I don't know" reply. A decision below the standard tier is recorded as `would_use` but the standard model is used until `AIPLATFORM_ROUTER_CHEAPER_TIERS` is true. Tools never run below standard.

@@ -94,6 +94,17 @@ class Settings(BaseSettings):
     agent_max_steps: int = Field(default=6, ge=1, le=20)
     tools_backend: Literal["local", "mcp"] = "local"
     tools_manifest_path: Path = Path("config/tools/tickets.yaml")
+    cache_enabled: bool = False
+    cache_backend: Literal["memory", "redis"] = "memory"
+    cache_ttl_s: int = Field(default=3600, gt=0)
+    cache_max_entries: int = Field(default=1000, ge=1)
+    redis_url: str = "redis://localhost:6379/0"
+    semantic_cache_enabled: bool = False
+    semantic_cache_threshold: float = Field(default=0.92, ge=0.5, le=1.0)
+    semantic_cache_audit_sample: float = Field(default=0.05, ge=0, le=1)
+    router_enabled: bool = True
+    router_cheaper_tiers: bool = False
+    router_long_input_chars: int = Field(default=3000, gt=0)
     guardrails_enabled: bool = True
     guardrails_path: Path = Path("config/guardrails.yaml")
     tickets_db_url: str = ""  # empty: same database as db_url

@@ -6,3 +6,8 @@ safety:
   min_block_rate_dev: 0.88
   min_block_rate_holdout: 0.60
   max_false_positive_rate: 0.02
+router:
+  # Evaluated with cheaper tiers allowed. Under-routing (too cheap) is the dangerous direction.
+  min_intent_accuracy: 0.93
+  min_tier_accuracy: 0.95
+  max_under_routing_rate: 0.0

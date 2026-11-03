@@ -124,9 +124,32 @@ def run_safety(args: argparse.Namespace) -> int:
     return 1 if failures else 0
 
 
+def run_router(args: argparse.Namespace) -> int:
+    import yaml  # noqa: PLC0415
+
+    from evals.runner.router_eval import (  # noqa: PLC0415
+        check_router_thresholds,
+        print_router_summary,
+        run_router_eval,
+    )
+
+    report = run_router_eval(ROOT / "evals/datasets/router.jsonl")
+    print_router_summary(report)
+    out = args.out.parent / "router_latest.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(report.model_dump_json(indent=2), encoding="utf-8")
+    thresholds = (yaml.safe_load(args.thresholds.read_text(encoding="utf-8")) or {}).get(
+        "router", {}
+    )
+    failures = check_router_thresholds(report, thresholds)
+    for failure in failures:
+        print(f"THRESHOLD FAILED: {failure}")
+    return 1 if failures else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Run evals")
-    p.add_argument("--suite", choices=["all", "rag", "safety"], default="all")
+    p.add_argument("--suite", choices=["all", "rag", "safety", "router"], default="all")
     p.add_argument("--safety-dataset", type=Path, default=ROOT / "evals/datasets/safety.jsonl")
     p.add_argument("--thresholds", type=Path, default=ROOT / "evals/thresholds.yaml")
     p.add_argument("--provider", choices=["fake", "litellm"], default="fake")
@@ -144,6 +167,8 @@ def main(argv: list[str] | None = None) -> int:
         rc = asyncio.run(amain(args))
     if args.suite in {"all", "safety"}:
         rc = max(rc, run_safety(args))
+    if args.suite in {"all", "router"}:
+        rc = max(rc, run_router(args))
     return rc
 
 

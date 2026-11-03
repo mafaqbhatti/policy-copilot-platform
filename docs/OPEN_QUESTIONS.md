@@ -32,6 +32,15 @@ Rate limits are token buckets inside one process. Several replicas multiply the 
 ## Q-010 Approval notifications
 `WebhookNotifier` posts a small JSON event (no arguments). It is tested with a mock transport only. The format a chat or ticketing system expects is not verified.
 
+## Q-011 Is a model-based injection classifier needed?
+The rule layer misses paraphrase and role-play attacks (holdout block rate 0.645). Decide whether to ship or integrate a classifier (hosted or local) behind `InjectionClassifier`, and which false-positive rate is acceptable. Not built; no model was evaluated.
+
+## Q-012 Semantic cache in production
+The semantic cache is in-memory and per process. A shared version needs vector search in Redis (module not verified) or a database vector index. Keep it off unless the hit-rate and audit sampling justify the risk.
+
+## Q-013 Cheaper model tiers
+`AIPLATFORM_ROUTER_CHEAPER_TIERS` stays false until routing quality is measured with real models. The router eval uses self-written expectations and only checks the rules, not answer quality at each tier.
+
 ## VERIFY markers
 - src/aiplatform/db/postgres_ddl.py: pgvector column dimension and HNSW index creation
 - src/aiplatform/retrieval/postgres_repo.py: `<=>` cosine search and JSON-to-vector cast
