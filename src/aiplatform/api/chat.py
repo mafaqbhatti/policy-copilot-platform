@@ -9,13 +9,14 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
 from aiplatform.agent.events import CitationInfo
+from aiplatform.agent.stream import UNAVAILABLE_MESSAGE
 from aiplatform.api.authz import authorize
 from aiplatform.api.cache_hooks import open_session
 from aiplatform.api.context import RequestContext
 from aiplatform.api.guard_hooks import gate_input, guard_final_text, output_guard_for
 from aiplatform.api.limits_dep import limited_context
 from aiplatform.api.memory_hooks import prepare_memory, record_turn
-from aiplatform.api.rag import citation_infos, retrieve_context
+from aiplatform.api.rag import RETRIEVAL_DEGRADED_NOTICE, citation_infos, retrieve_degradable
 from aiplatform.api.route_hooks import RouteOut, decide_route, route_out
 from aiplatform.gateway import ChatParams
 from aiplatform.gateway.base import LLMClient
@@ -24,6 +25,7 @@ from aiplatform.gateway.types import (
     LLMError,
     LLMRateLimitError,
     LLMTimeoutError,
+    LLMUnavailableError,
 )
 from aiplatform.observability.usage import UsageEntry
 from aiplatform.prompts.composer import build_messages, compose_system_prompt
@@ -67,10 +69,15 @@ class ChatResponse(BaseModel):
     retrieval_id: str | None = None
     route: RouteOut | None = None
     cache: str | None = None  # "exact" or "semantic" when served from the cache
+    warnings: list[str] = Field(default_factory=list)  # e.g. document search was unavailable
 
 
 def _http_error(exc: LLMError) -> HTTPException:
     """Map normalized gateway errors to generic client-safe responses (no provider text)."""
+    if isinstance(exc, LLMUnavailableError):
+        wait = exc.retry_after_s
+        headers = {"Retry-After": str(max(1, int(wait)))} if wait else None
+        return HTTPException(status_code=503, detail=UNAVAILABLE_MESSAGE, headers=headers)
     if isinstance(exc, LLMTimeoutError):
         return HTTPException(status_code=504, detail="The model timed out. Please try again.")
     if isinstance(exc, LLMRateLimitError):
@@ -109,8 +116,8 @@ async def chat(
     history = mem.history if mem else []
     decision = decide_route(state, message, history_messages=len(history))
     smalltalk = decision is not None and decision.intent == "smalltalk"
-    rag = (
-        None if smalltalk else await retrieve_context(state, ctx, message)
+    rag, degraded = (
+        (None, False) if smalltalk else await retrieve_degradable(state, ctx, message)
     )  # no "don't know" for hello
     if rag is not None and not rag.answerable:
         canned = _canned_response(
@@ -133,7 +140,7 @@ async def chat(
         timeout_s=settings.llm_timeout_s,
         request_id=ctx.trace_id,
     )
-    session = open_session(
+    session = None if degraded else open_session(  # never cache an answer made without documents
         state, ctx, messages=messages, params=params, prompt_hash=composed.content_hash, rag=rag,
         memory_used=bool(mem and mem.untrusted), history_messages=len(history), query=message,
     )  # fmt: skip
@@ -148,6 +155,7 @@ async def chat(
     run_id = uuid.uuid4().hex
     guard = output_guard_for(state, ctx, composed.text, rag)
     reply = await guard_final_text(state, ctx, guard, resp.message.content, run_id)
+    shown = f"{RETRIEVAL_DEGRADED_NOTICE}\n\n{reply}" if degraded else reply
     if session is not None and session.kind is None and reply == resp.message.content:
         if resp.finish_reason == "stop":  # only complete, unmodified, guard-approved answers
             await session.store(resp)
@@ -173,7 +181,7 @@ async def chat(
     return ChatResponse(
         run_id=run_id,
         conversation_id=conversation_id,
-        message=reply,
+        message=shown,
         provider=resp.provider,
         model=resp.model,
         finish_reason=resp.finish_reason,
@@ -191,6 +199,7 @@ async def chat(
         citations=citation_infos(rag),
         invalid_citations=invalid,
         retrieval_id=rag.retrieval_id if rag else None,
+        warnings=[RETRIEVAL_DEGRADED_NOTICE] if degraded else [],
     )
 
 

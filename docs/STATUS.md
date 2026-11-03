@@ -3,7 +3,7 @@
 Single source of truth. Tick a task and commit in the same step.
 
 - Current milestone: 6
-- Next action: Milestone 6: retry/backoff, circuit breaker, fallback chain
+- Next action: Milestone 6: Prometheus metrics, audit export, eval datasets, baselines, CI gate
 
 ## Milestone 0: Scaffold, layers 01 and 02
 - [x] git init, repo directory layout
@@ -71,9 +71,9 @@ Single source of truth. Tick a task and commit in the same step.
 - [x] make check; milestone commit; WIP copy
 
 ## Milestone 6: Resilience and evals
-- [ ] Retry/backoff/jitter, Retry-After, circuit breaker, fallback chain
-- [ ] Degraded modes, no splicing after first token
-- [ ] Fault-injection tests via FakeLLMProvider
+- [x] Retry/backoff/jitter, Retry-After, circuit breaker, fallback chain
+- [x] Degraded modes, no splicing after first token
+- [x] Fault-injection tests via FakeLLMProvider
 - [ ] Prometheus metrics, audit log, Grafana dashboard JSON (UNVERIFIED)
 - [ ] Eval datasets (tools, safety, permission leakage), thresholds.yaml, baselines, CI gate
 - [ ] Regression gate demonstrably fails on a deliberately broken prompt

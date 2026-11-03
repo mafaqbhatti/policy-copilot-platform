@@ -163,3 +163,19 @@ Format: what, why, alternatives.
 
 ## D-036 Router v1 is rules, shadow-only for cheaper tiers
 - What: intent (smalltalk, policy_question, ticket_action) and tier from counts and flags. Smalltalk skips retrieval so "thanks" no longer gets the "I don't know" reply. A decision below the standard tier is recorded as `would_use` but the standard model is used until `AIPLATFORM_ROUTER_CHEAPER_TIERS` is true. Tools never run below standard.
+
+## D-037 Resilience is one wrapper around the LLM client, built from config
+- What: `ResilientLLMClient` wraps any `LLMClient`. Retries (timeout, 429, 5xx only) use full-jitter exponential backoff; Retry-After is a floor; one total deadline covers all attempts and fallbacks. A breaker per `provider:model` opens after N consecutive failures, rejects calls for a window, then lets one probe through. Fallback chains come from `AIPLATFORM_MODEL_FALLBACKS_<TIER>` (comma-separated ids). Embeddings retry but never fail over, because vectors from another model are not comparable.
+- Why: every call site (chat, stream, agent, memory) gets the same behaviour without changing its code, and tests can inject time, jitter and failures.
+- A Retry-After longer than the remaining deadline moves to the next model instead of waiting.
+
+## D-038 Streaming: failover only before the first chunk
+- What: a failure before any chunk reached the caller is retried or failed over invisibly. After the first chunk the error is raised as `LLMStreamInterrupted`, the client sees an `error` event and the partial text stays as delivered. Text from a second model is never appended.
+- Why: splicing two models' text into one answer can contradict itself and breaks citations.
+
+## D-039 Tool retries: read tools only
+- What: the registry retries a `read` tool once after a timeout or backend error. `write` and `destructive` tools are never retried automatically, because the tool protocol carries no idempotency key. The approval executor has its own at-most-once handling (D-024).
+
+## D-040 Degraded retrieval is disclosed, never silent
+- What: if the retriever fails, `AIPLATFORM_RETRIEVAL_FAILURE_MODE` chooses `degrade` (answer without documents; a visible notice in the text plus `warnings` on chat and agent responses and a `warning` SSE event) or `refuse` (503, no model call). Degraded answers are never cached and carry no citations. Access filtering sits inside the retriever, so a failure cannot widen access.
+- Total outage: `LLMUnavailableError` maps to HTTP 503 (with Retry-After when a breaker knows it), the stream error code `llm_unavailable`, and an agent run in state `error` with the same code and a plain message.

@@ -74,6 +74,7 @@ class FakeLLMProvider:
     ) -> None:
         self._embed_dim = embed_dim
         self._script: deque[FakeStep] = deque(script or [])
+        self._model_scripts: dict[str, deque[FakeStep]] = {}
         self.calls: list[dict[str, Any]] = []
         self.cancelled_streams = 0
         self._prices = price_table
@@ -81,8 +82,19 @@ class FakeLLMProvider:
     def enqueue(self, *steps: FakeStep) -> None:
         self._script.extend(steps)
 
+    def enqueue_for(self, model: str, *steps: FakeStep) -> None:
+        """Script steps for one model id only (used for fallback-chain tests). These win over
+        the shared script when that model is called."""
+        self._model_scripts.setdefault(model, deque()).extend(steps)
+
+    def always_fail(self, model: str, kind: FailureKind, count: int = 1000) -> None:
+        self.enqueue_for(model, *[FakeStep(fail=kind) for _ in range(count)])
+
     # --- internal helpers -------------------------------------------------
-    def _next_step(self, messages: Sequence[Message]) -> FakeStep:
+    def _next_step(self, messages: Sequence[Message], model: str = "") -> FakeStep:
+        own = self._model_scripts.get(model)
+        if own:
+            return own.popleft()
         if self._script:
             return self._script.popleft()
         last_user = next((m.content for m in reversed(messages) if m.role == "user"), "")
@@ -151,7 +163,7 @@ class FakeLLMProvider:
                 "request_id": request_id,
             }
         )
-        step = self._next_step(messages)
+        step = self._next_step(messages, params.model)
         if stream:
             return self._stream(step, messages, params, request_id)
         if step.delay_s:

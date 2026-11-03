@@ -101,7 +101,7 @@ async def test_trimmed_history_is_summarized_into_untrusted_context() -> None:
 
 async def test_failed_turn_is_not_recorded() -> None:
     llm = FakeLLMProvider([FakeStep(fail="server_error")])
-    client, memory = make(llm)
+    client, memory = make(llm, resilience_enabled=False)
     async with client:
         r = await client.post(
             "/v1/chat", json={"message": "boom", "conversation_id": "c-err"}, headers=hdr()

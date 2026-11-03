@@ -74,7 +74,10 @@ def build_agent(
         metadata.create_all(engine)
     audit = audit or AuditLog(engine)
     if registry is None:
-        registry = ToolRegistry(allowed_risks=("read", "write", "destructive"))
+        registry = ToolRegistry(
+            allowed_risks=("read", "write", "destructive"),
+            read_retries=settings.tool_read_retries,
+        )
         backend: ToolBackend
         tickets_url = settings.tickets_db_url or settings.db_url
         if settings.tools_backend == "mcp":

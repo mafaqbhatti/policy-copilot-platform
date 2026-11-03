@@ -17,7 +17,7 @@ from aiplatform.api.context import RequestContext, current_context
 from aiplatform.api.guard_hooks import gate_input
 from aiplatform.api.limits_dep import limited_context
 from aiplatform.api.memory_hooks import prepare_memory
-from aiplatform.api.rag import citation_infos, retrieve_context
+from aiplatform.api.rag import RETRIEVAL_DEGRADED_NOTICE, citation_infos, retrieve_degradable
 from aiplatform.prompts.composer import build_messages, compose_system_prompt
 
 router = APIRouter(prefix="/v1")
@@ -50,6 +50,7 @@ class AgentRunOut(BaseModel):
     steps_used: int
     approval: ApprovalOut | None = None
     citations: list[dict[str, Any]] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
 
 
 class DecisionIn(BaseModel):
@@ -119,7 +120,7 @@ async def start_run(body: AgentRunRequest, request: Request, ctx: LimitedCtx) ->
         )  # fmt: skip
     message = verdict.text
     mem = await prepare_memory(state, ctx, conversation_id, message)
-    rag = await retrieve_context(state, ctx, message)
+    rag, degraded = await retrieve_degradable(state, ctx, message)
     use_rag = rag is not None and rag.answerable  # tools may answer what documents cannot
     messages = build_messages(
         composed,
@@ -132,7 +133,10 @@ async def start_run(body: AgentRunRequest, request: Request, ctx: LimitedCtx) ->
     )
     outcome = await bundle.runner.start(ctx, messages, message, conversation_id)
     cites = [c.model_dump() for c in citation_infos(rag)] if use_rag else []
-    return _out(outcome, cites)
+    out = _out(outcome, cites)
+    if degraded:
+        out.warnings = [RETRIEVAL_DEGRADED_NOTICE]
+    return out
 
 
 @router.get("/agent/runs/{run_id}", response_model=AgentRunOut)

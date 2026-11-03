@@ -53,6 +53,14 @@ class ErrorEvent(_Base):
     message: str
 
 
+class WarningEvent(_Base):
+    """Non-fatal notice shown before any text, e.g. document search is down (seq 0)."""
+
+    type: Literal["warning"] = "warning"
+    code: str
+    message: str
+
+
 class DoneUsage(BaseModel):
     prompt_tokens: int = 0
     completion_tokens: int = 0
@@ -85,6 +93,7 @@ Event = Annotated[
     | ToolResultEvent
     | RetractEvent
     | ErrorEvent
+    | WarningEvent
     | DoneEvent,
     Field(discriminator="type"),
 ]
@@ -96,6 +105,7 @@ EVENT_TYPES = (
     "tool_result",
     "retract",
     "error",
+    "warning",
     "done",
 )
 

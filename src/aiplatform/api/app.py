@@ -21,9 +21,8 @@ from aiplatform.api.stream_route import router as stream_router
 from aiplatform.auth.factory import build_authenticator
 from aiplatform.cache.factory import CacheBundle, build_cache
 from aiplatform.config import Settings, get_settings
-from aiplatform.gateway import build_llm_client
 from aiplatform.gateway.base import LLMClient
-from aiplatform.gateway.factory import load_price_table
+from aiplatform.gateway.factory import build_resilient_client, load_price_table
 from aiplatform.guardrails.base import AllowAllGuard, OutputGuard
 from aiplatform.guardrails.policy import GuardrailPolicyProvider
 from aiplatform.guardrails.service import GuardrailService
@@ -81,7 +80,7 @@ def create_app(
             await app.state.cache.backend.aclose()
 
     app = FastAPI(title="aiplatform", version="0.1.0", lifespan=lifespan)
-    llm_client = llm or build_llm_client(settings)
+    llm_client = build_resilient_client(settings, llm)
     observability = obs or Observability()
     runs = run_store or InMemoryRunStore()
     usage_recorder = usage or InMemoryUsageRecorder()

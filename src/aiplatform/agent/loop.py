@@ -21,6 +21,7 @@ from aiplatform.agent.approvals import ApprovalService
 from aiplatform.agent.executor import CallOutcome, ToolExecutor
 from aiplatform.agent.models import AgentRun, Approval
 from aiplatform.agent.store import AgentStore
+from aiplatform.agent.stream import error_code_for
 from aiplatform.api.context import RequestContext
 from aiplatform.gateway.base import LLMClient
 from aiplatform.gateway.types import ChatParams, LLMError, Message, ToolCall, ToolSpec
@@ -234,7 +235,8 @@ class AgentRunner:
                     )
                 except LLMError as exc:
                     log.warning("agent model call failed", extra={"run_id": run.run_id})
-                    return await self._fail(run, getattr(exc, "code", "llm_error"))
+                    code, message = error_code_for(exc)
+                    return await self._fail(run, code, message)
                 run.steps_used += 1
                 run.prompt_tokens += resp.usage.prompt_tokens
                 run.completion_tokens += resp.usage.completion_tokens

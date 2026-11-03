@@ -9,7 +9,7 @@ from typing import Annotated, Any
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
-from aiplatform.agent.events import Event
+from aiplatform.agent.events import Event, WarningEvent
 from aiplatform.agent.turn import TurnRunner
 from aiplatform.api.authz import authorize
 from aiplatform.api.chat import ChatRequest
@@ -17,7 +17,7 @@ from aiplatform.api.context import RequestContext
 from aiplatform.api.guard_hooks import gate_input, output_guard_for
 from aiplatform.api.limits_dep import limited_context
 from aiplatform.api.memory_hooks import prepare_memory
-from aiplatform.api.rag import citation_infos, retrieve_context
+from aiplatform.api.rag import RETRIEVAL_DEGRADED_NOTICE, citation_infos, retrieve_degradable
 from aiplatform.api.route_hooks import decide_route
 from aiplatform.api.sse import sse_frames
 from aiplatform.gateway import ChatParams
@@ -57,7 +57,7 @@ async def chat_stream(
     mem = await prepare_memory(state, ctx, conversation_id, message)
     decision = decide_route(state, message, history_messages=len(mem.history) if mem else 0)
     smalltalk = decision is not None and decision.intent == "smalltalk"
-    rag = None if smalltalk else await retrieve_context(state, ctx, message)
+    rag, degraded = (None, False) if smalltalk else await retrieve_degradable(state, ctx, message)
     if rag is not None and not rag.answerable:
         canned = runner.canned(
             ctx,
@@ -95,7 +95,24 @@ async def chat_stream(
         user_text=message,
         guard=output_guard_for(state, ctx, composed.text, rag),
     )
+    if degraded:
+        events = _with_warning(events)
     return _response(events, settings)
+
+
+async def _with_warning(events: AsyncIterator[Event]) -> AsyncIterator[Event]:
+    """Disclose degraded retrieval before the first token (seq 0 is reserved for this)."""
+    first = True
+    async for event in events:
+        if first:
+            first = False
+            yield WarningEvent(
+                run_id=event.run_id,
+                seq=0,
+                code="retrieval_unavailable",
+                message=RETRIEVAL_DEGRADED_NOTICE,
+            )
+        yield event
 
 
 def _response(events: AsyncIterator[Event], settings: Any) -> StreamingResponse:

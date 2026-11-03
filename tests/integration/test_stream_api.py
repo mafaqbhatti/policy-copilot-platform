@@ -69,7 +69,7 @@ def test_stream_requires_identity_and_respects_length_limit() -> None:
 
 def test_stream_upstream_failure_is_an_error_event_not_an_http_error() -> None:
     fake = FakeLLMProvider([FakeStep(fail="server_error")])
-    client = TestClient(create_app(_settings(), llm=fake))
+    client = TestClient(create_app(_settings(resilience_enabled=False), llm=fake))
     with client.stream("POST", "/v1/chat/stream", json={"message": "hi"}, headers=HEADERS) as r:
         body = "".join(r.iter_text())
     events = _parse(body)

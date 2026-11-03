@@ -39,6 +39,7 @@ from aiplatform.gateway.types import (
     LLMRateLimitError,
     LLMStreamInterrupted,
     LLMTimeoutError,
+    LLMUnavailableError,
     Message,
     ToolCall,
     ToolSpec,
@@ -67,10 +68,18 @@ class GenerationResult:
     ttft_ms: float | None = None
 
 
+UNAVAILABLE_MESSAGE = (
+    "The assistant is temporarily unavailable because no language model could be reached. "
+    "Please try again in a few minutes."
+)
+
+
 def error_code_for(exc: LLMError) -> tuple[str, str]:
     """Return (code, client-safe message). Provider text is never forwarded."""
     if isinstance(exc, LLMStreamInterrupted):
         return "stream_interrupted", "The response was interrupted. Please try again."
+    if isinstance(exc, LLMUnavailableError):
+        return "llm_unavailable", UNAVAILABLE_MESSAGE
     if isinstance(exc, LLMTimeoutError):
         return "upstream_timeout", "The model timed out. Please try again."
     if isinstance(exc, LLMRateLimitError):

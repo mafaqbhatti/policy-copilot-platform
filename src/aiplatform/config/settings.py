@@ -38,6 +38,24 @@ class Settings(BaseSettings):
     price_table_path: Path | None = None
     llm_timeout_s: float = Field(default=30.0, gt=0)
 
+    # Resilience (layer 11). Fallback lists are comma-separated model ids tried in order after the
+    # tier's primary model. Empty means no fallback for that tier.
+    resilience_enabled: bool = True
+    retry_max_attempts: int = Field(default=3, ge=1, le=10)  # per model, including the first call
+    retry_base_delay_s: float = Field(default=0.5, ge=0)
+    retry_max_delay_s: float = Field(default=8.0, ge=0)
+    retry_total_deadline_s: float = Field(default=45.0, gt=0)  # all attempts and fallbacks
+    breaker_failure_threshold: int = Field(default=5, ge=1)
+    breaker_open_s: float = Field(default=30.0, gt=0)
+    breaker_half_open_max: int = Field(default=1, ge=1)
+    model_fallbacks_fast: str = ""
+    model_fallbacks_standard: str = ""
+    model_fallbacks_strong: str = ""
+    tool_read_retries: int = Field(default=1, ge=0, le=3)  # read tools only; never writes
+    # What to do when document search is down: answer without documents (with a visible warning)
+    # or refuse.
+    retrieval_failure_mode: Literal["degrade", "refuse"] = "degrade"
+
     prompts_dir: Path = Path("prompts")
     default_prompt_id: str = "assistant.task"
     tenant_prompt_dir: Path | None = None
@@ -131,6 +149,17 @@ class Settings(BaseSettings):
             "strong": self.model_strong,
         }[tier]
 
+    def fallback_chains(self) -> dict[str, list[str]]:
+        """Primary model -> ordered fallback models, built from the per-tier settings."""
+        out: dict[str, list[str]] = {}
+        for tier in ("fast", "standard", "strong"):
+            raw: str = getattr(self, f"model_fallbacks_{tier}")
+            extra = [m.strip() for m in raw.split(",") if m.strip()]
+            primary = self.model_for_tier(tier)
+            merged = out.setdefault(primary, [])
+            merged.extend(m for m in extra if m != primary and m not in merged)
+        return out
+
     @model_validator(mode="after")
     def _validate(self) -> Settings:
         if self.llm_provider != "fake":
@@ -155,6 +184,8 @@ class Settings(BaseSettings):
                 raise ConfigError("oidc_jwks_url must use https when env='prod'")
         if self.env == "prod" and self.auth_mode == "dev_header":
             raise ConfigError("auth_mode='dev_header' is not allowed when env='prod'")
+        if self.retry_max_delay_s < self.retry_base_delay_s:
+            raise ConfigError("retry_max_delay_s must be >= retry_base_delay_s")
         if self.env == "prod" and self.llm_provider == "fake":
             raise ConfigError("llm_provider='fake' is not allowed when env='prod'")
         return self

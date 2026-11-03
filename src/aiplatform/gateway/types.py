@@ -128,6 +128,16 @@ class LLMBadRequestError(LLMError):
     retryable = False
 
 
+class LLMUnavailableError(LLMError):
+    """Every model in the fallback chain failed, was skipped by its breaker, or ran out of time."""
+
+    retryable = False
+
+    def __init__(self, message: str, *, retry_after_s: float | None = None) -> None:
+        super().__init__(message)
+        self.retry_after_s = retry_after_s
+
+
 class LLMStreamInterrupted(LLMError):
     """Upstream failed after at least one chunk was delivered. Never retried or spliced."""
 

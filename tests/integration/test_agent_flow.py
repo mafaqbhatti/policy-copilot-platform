@@ -184,7 +184,7 @@ async def test_step_budget_and_model_failure_end_the_run_cleanly(tmp_path: Path)
         out = await run(c, ALICE)
     assert out["state"] == "error" and out["error_code"] == "max_steps_exceeded"
     assert out["steps_used"] == 3
-    app2 = make_app(url, FakeLLMProvider([FakeStep(fail="server_error")]))
+    app2 = make_app(url, FakeLLMProvider([FakeStep(fail="server_error")]), resilience_enabled=False)
     async with client(app2) as c:
         out2 = await run(c, ALICE)
     assert out2["state"] == "error" and out2["message"]

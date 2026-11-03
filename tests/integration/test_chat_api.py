@@ -72,7 +72,7 @@ def test_empty_message_is_validation_error() -> None:
 )
 def test_provider_errors_map_to_safe_http_errors(kind: str, status: int) -> None:
     fake = FakeLLMProvider([FakeStep(fail=kind)])  # type: ignore[arg-type]
-    client = TestClient(create_app(_settings(), llm=fake))
+    client = TestClient(create_app(_settings(resilience_enabled=False), llm=fake))
     resp = client.post("/v1/chat", json={"message": "hi"}, headers=HEADERS)
     assert resp.status_code == status
     assert "fake" not in resp.text.lower()

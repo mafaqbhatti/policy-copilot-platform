@@ -25,11 +25,13 @@ from aiplatform.observability.logging import get_logger
 from aiplatform.prompts.composer import wrap_untrusted
 from aiplatform.tools.types import (
     ApprovalProof,
+    ErrorCode,
     Risk,
     ToolBackend,
     ToolBackendError,
     ToolIdentity,
     ToolManifest,
+    ToolOutput,
     ToolResult,
     canonical_args_hash,
 )
@@ -51,7 +53,18 @@ def wrap_tool_result(result: ToolResult) -> str:
 
 
 class ToolRegistry:
-    def __init__(self, *, allowed_risks: Iterable[Risk] = ("read",)) -> None:
+    def __init__(
+        self,
+        *,
+        allowed_risks: Iterable[Risk] = ("read",),
+        read_retries: int = 1,
+        retry_delay_s: float = 0.2,
+    ) -> None:
+        # Only `read` tools are retried (extra attempts after a timeout or backend error). A write
+        # or destructive call is never repeated automatically: this protocol carries no
+        # idempotency key, so a retry could do the action twice (layer 11).
+        self._read_retries = max(0, read_retries)
+        self._retry_delay_s = retry_delay_s
         self._manifests: dict[str, ToolManifest] = {}
         self._backends: dict[str, ToolBackend] = {}
         self._validators: dict[str, Draft202012Validator] = {}
@@ -126,18 +139,27 @@ class ToolRegistry:
             )
             return ToolResult(ok=False, tool=name, error_code="invalid_arguments")
         backend = self._backends[name]
-        try:
-            output = await asyncio.wait_for(
-                backend.call(name, arguments, identity, timeout_s=manifest.timeout_s),
-                timeout=manifest.timeout_s,
-            )
-        except TimeoutError:
-            return self._deny(name, "timeout", identity)
-        except ToolBackendError:
-            return self._deny(name, "backend_error", identity)
-        except Exception:
-            log.exception("tool backend crashed", extra={"tool": name})
-            return self._deny(name, "backend_error", identity)
+        attempts = 1 + (self._read_retries if manifest.risk == "read" else 0)
+        output: ToolOutput | None = None
+        failure: ErrorCode = "backend_error"
+        for attempt in range(attempts):
+            try:
+                output = await asyncio.wait_for(
+                    backend.call(name, arguments, identity, timeout_s=manifest.timeout_s),
+                    timeout=manifest.timeout_s,
+                )
+                break
+            except TimeoutError:
+                failure = "timeout"
+            except ToolBackendError:
+                failure = "backend_error"
+            except Exception:
+                log.exception("tool backend crashed", extra={"tool": name})
+                failure = "backend_error"
+            if attempt + 1 < attempts:
+                await asyncio.sleep(self._retry_delay_s)
+        if output is None:
+            return self._deny(name, failure, identity)
         content = output.content
         truncated = len(content) > manifest.max_output_chars
         if truncated:

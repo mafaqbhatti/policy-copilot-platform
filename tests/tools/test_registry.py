@@ -290,3 +290,28 @@ def test_args_hash_is_canonical() -> None:
     assert a == b and len(a) == 64
     assert a != canonical_args_hash("t", {"a": 1, "b": [2, 1]}, "acme", "u")
     assert a != canonical_args_hash("t", {"a": 1, "b": [1, 2]}, "globex", "u")
+
+
+async def test_read_tool_is_retried_once_after_a_transient_backend_error() -> None:
+    backend = RecordingBackend(serves=["tickets_get"])
+    reg = ToolRegistry(allowed_risks=("read",), read_retries=1, retry_delay_s=0.0)
+    reg.register(manifest(), backend)
+    backend.raises = ToolBackendError("flaky")
+    res = await reg.invoke(ALICE, "tickets_get", {"ticket_id": "T-1"})
+    assert res.error_code == "backend_error" and len(backend.calls) == 2
+
+
+async def test_write_and_destructive_tools_are_never_retried_after_a_failure() -> None:
+    backend = RecordingBackend(serves=["tickets_create", "tickets_delete"])
+    reg = ToolRegistry(allowed_risks=("read", "write", "destructive"), read_retries=3)
+    reg.register(manifest("tickets_create", risk="write"), backend)
+    reg.register(manifest("tickets_delete", risk="destructive"), backend)
+    for exc in (ToolBackendError("boom"), RuntimeError("boom")):
+        backend.raises = exc
+        backend.calls.clear()
+        res = await reg.invoke(ALICE, "tickets_create", {"ticket_id": "T-1"})
+        assert not res.ok and len(backend.calls) == 1  # one backend call, no second attempt
+    backend.delay, backend.raises = 5.0, None  # a timeout after the call started is also final
+    backend.calls.clear()
+    res = await reg.invoke(ALICE, "tickets_create", {"ticket_id": "T-1"})
+    assert res.error_code == "timeout" and len(backend.calls) == 1
