@@ -117,4 +117,5 @@ def test_fail_fast_on_bad_config() -> None:
 def test_health_endpoints() -> None:
     client = TestClient(create_app(_settings(), llm=FakeLLMProvider()))
     assert client.get("/healthz").json() == {"status": "ok"}
-    assert client.get("/readyz").json() == {"status": "ready"}
+    ready = client.get("/readyz")
+    assert ready.status_code == 200 and ready.json()["status"] == "ready"

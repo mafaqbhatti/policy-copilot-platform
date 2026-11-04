@@ -22,7 +22,8 @@ eval:
 	$(BIN)/python -m evals.runner.cli --provider fake
 
 run:
-	$(BIN)/uvicorn aiplatform.api.app:create_app --factory --host 127.0.0.1 --port 8000
+	$(BIN)/python -m aiplatform.cli seed-demo
+	$(BIN)/uvicorn aiplatform.bootstrap:build_app --factory --host 127.0.0.1 --port 8000
 
 zip:
 	bash scripts/make_zip.sh

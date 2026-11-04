@@ -17,6 +17,8 @@ from aiplatform.api.admin_routes import router as admin_router
 from aiplatform.api.agent_routes import router as agent_router
 from aiplatform.api.chat import router as chat_router
 from aiplatform.api.context import Authenticator
+from aiplatform.api.health import Lifecycle, LifecycleMiddleware
+from aiplatform.api.health import router as health_router
 from aiplatform.api.memory_routes import router as memory_router
 from aiplatform.api.metrics_route import MetricsMiddleware
 from aiplatform.api.metrics_route import router as metrics_router
@@ -35,6 +37,7 @@ from aiplatform.limits.service import LimitsService
 from aiplatform.memory.factory import build_memory
 from aiplatform.memory.service import MemoryService
 from aiplatform.observability.generations import GenerationRecorder
+from aiplatform.observability.logging import get_logger
 from aiplatform.observability.tracing import Observability
 from aiplatform.observability.usage import InMemoryUsageRecorder, UsageRecorder
 from aiplatform.policy.engine import PolicyEngine
@@ -47,6 +50,7 @@ from aiplatform.retrieval.ingest import IngestPipeline, IngestService
 from aiplatform.retrieval.retriever import Retriever
 from aiplatform.router.rules import RuleRouter
 
+log = get_logger(__name__)
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 
@@ -80,6 +84,9 @@ def create_app(
         if bundle is not None:
             await bundle.registry.verify_backends()  # fail fast: manifests must match servers
         yield
+        finished = await lifecycle.drain(settings.shutdown_grace_s)
+        if not finished:
+            log.warning("shutdown grace expired", extra={"inflight": lifecycle.inflight})
         if bundle is not None:
             await bundle.registry.aclose()
         if app.state.memory is not None:
@@ -87,7 +94,10 @@ def create_app(
         if app.state.cache is not None:
             await app.state.cache.backend.aclose()
 
+    lifecycle = Lifecycle()
     app = FastAPI(title="aiplatform", version="0.1.0", lifespan=lifespan)
+    app.state.lifecycle = lifecycle
+    app.add_middleware(LifecycleMiddleware, lifecycle=lifecycle)
     llm_client = build_resilient_client(settings, llm)
     observability = obs or Observability()
     runs = run_store or InMemoryRunStore()
@@ -179,9 +189,8 @@ def create_app(
         )
     app.state.agent = agent
     app.state.audit = audit
-    app.state.retention = retention or RetentionService(
-        make_engine(settings.db_url), memory, limits.quota
-    )
+    app.state.db_engine = make_engine(settings.db_url)
+    app.state.retention = retention or RetentionService(app.state.db_engine, memory, limits.quota)
     app.state.ingest = (
         IngestService(
             knowledge,
@@ -202,18 +211,11 @@ def create_app(
         authenticator = build_authenticator(settings)
     app.state.authenticator = authenticator
 
-    @app.get("/healthz")
-    async def healthz() -> dict[str, str]:
-        return {"status": "ok"}
-
-    @app.get("/readyz")
-    async def readyz() -> dict[str, str]:
-        return {"status": "ready"}
-
     @app.get("/", include_in_schema=False)
     async def index() -> FileResponse:
         return FileResponse(STATIC_DIR / "index.html")
 
+    app.include_router(health_router)
     app.include_router(metrics_router)
     app.include_router(chat_router)
     app.include_router(stream_router)

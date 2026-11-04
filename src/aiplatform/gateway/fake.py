@@ -78,6 +78,7 @@ class FakeLLMProvider:
         self.calls: list[dict[str, Any]] = []
         self.cancelled_streams = 0
         self._prices = price_table
+        self._offered_tools: list[str] = []  # tool names offered on the call being served
 
     def enqueue(self, *steps: FakeStep) -> None:
         self._script.extend(steps)
@@ -163,6 +164,7 @@ class FakeLLMProvider:
                 "request_id": request_id,
             }
         )
+        self._offered_tools = [t.name for t in tools or []]
         step = self._next_step(messages, params.model)
         if stream:
             return self._stream(step, messages, params, request_id)

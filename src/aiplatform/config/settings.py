@@ -30,11 +30,12 @@ class Settings(BaseSettings):
     env: Literal["dev", "test", "prod"] = "dev"
     db_url: str = "sqlite:///./data/aiplatform.sqlite3"
 
-    llm_provider: Literal["fake", "litellm"] = "fake"
+    llm_provider: Literal["fake", "demo", "litellm"] = "fake"
     model_fast: str = "fake-fast"
     model_standard: str = "fake-standard"
     model_strong: str = "fake-strong"
     embedding_model: str = "fake-embedding"
+    embedding_dim: int = Field(default=64, ge=2)  # vector size of embedding_model (Postgres column)
     price_table_path: Path | None = None
     llm_timeout_s: float = Field(default=30.0, gt=0)
 
@@ -111,6 +112,8 @@ class Settings(BaseSettings):
     policy_path: Path = Path("config/policy.yaml")
     # Admin ingestion reads only below this folder; a request names a sub-folder of it.
     ingest_root: Path = Path("evals/corpus")
+    shutdown_grace_s: float = Field(default=15.0, ge=0)  # wait for in-flight requests on SIGTERM
+    ready_check_timeout_s: float = Field(default=2.0, gt=0)
     retention_days: int = Field(default=0, ge=0)  # 0: no scheduled purge; admin can still purge
 
     # Agent loop, tools and approvals (layers 06 and 08).
@@ -168,7 +171,7 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _validate(self) -> Settings:
-        if self.llm_provider != "fake":
+        if self.llm_provider == "litellm":
             for name in ("model_fast", "model_standard", "model_strong", "embedding_model"):
                 value: str = getattr(self, name)
                 if not value or _is_placeholder(value):
@@ -192,8 +195,8 @@ class Settings(BaseSettings):
             raise ConfigError("auth_mode='dev_header' is not allowed when env='prod'")
         if self.retry_max_delay_s < self.retry_base_delay_s:
             raise ConfigError("retry_max_delay_s must be >= retry_base_delay_s")
-        if self.env == "prod" and self.llm_provider == "fake":
-            raise ConfigError("llm_provider='fake' is not allowed when env='prod'")
+        if self.env == "prod" and self.llm_provider != "litellm":
+            raise ConfigError(f"llm_provider={self.llm_provider!r} is not allowed when env='prod'")
         return self
 
 

@@ -20,6 +20,10 @@ def build_llm_client(settings: Settings) -> LLMClient:
     prices = load_price_table(settings)
     if settings.llm_provider == "fake":
         return FakeLLMProvider(price_table=prices)
+    if settings.llm_provider == "demo":
+        from aiplatform.gateway.demo import DemoLLMProvider
+
+        return DemoLLMProvider(price_table=prices)
     from aiplatform.gateway.litellm_adapter import LiteLLMClient
 
     return LiteLLMClient(price_table=prices)

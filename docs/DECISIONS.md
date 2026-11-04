@@ -208,3 +208,16 @@ Format: what, why, alternatives.
 ## D-047 Admin API is a tenant-admin role, acts on the caller's tenant only
 - What: every `/v1/admin/*` route goes through the policy engine (`tenant-admin` rule; `it-admin` is not enough), uses the tenant from the token, audits both allows and denials, and ingests only from folders inside `ingest_root` (no `..`, absolute path or symlink escape).
 - Audit export is NDJSON, paged with a (timestamp, id) cursor so rows sharing a timestamp are never skipped, capped by `max_rows`, and the export itself is audited.
+
+## D-048 `demo` provider so the quickstart needs no API key, and it is honest about it
+- What: `AIPLATFORM_LLM_PROVIDER=demo` is a keyword stand-in, not a language model. It quotes the top retrieved passages with their citation numbers and turns plain ticket requests ("close ticket T-3") into tool calls. Retrieval, ACL filtering, guardrails, approvals and audit around it are the real code.
+- It is refused when `env=prod` (only `litellm` is allowed there). `fake` stays the echo used by tests.
+- Its ticket planner duplicates a few regexes from the eval `HeuristicPlanner`; they are separate on purpose (src must not import evals).
+
+## D-049 Bootstrap and CLI are separate from `create_app`
+- What: `create_app` still takes every collaborator as an optional argument (tests inject fakes). `aiplatform.bootstrap.build_app` turns Settings into the real knowledge repository (SQLite or PostgreSQL by URL) and is what `make run` and the container start. `python -m aiplatform.cli seed-demo|ingest` use the same ingestion pipeline and print counts only.
+- `embedding_dim` is a setting because the PostgreSQL vector column must match the embedding model.
+
+## D-050 Health, readiness and graceful shutdown
+- What: `/healthz` never touches a dependency. `/readyz` checks the database and tool servers (cached 2 s, 2 s timeout) and returns check names with ok/fail only. On shutdown the replica reports `draining` (503), refuses new work with 503 + Retry-After, waits up to `shutdown_grace_s` (default 15) for in-flight requests, then closes resources.
+- Not covered: a SIGTERM-to-load-balancer delay (the orchestrator's pre-stop hook should provide it) and streaming responses longer than the grace period, which are cut when it expires.
