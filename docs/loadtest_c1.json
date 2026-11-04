@@ -1,0 +1,58 @@
+{
+  "label": "DEV ADAPTERS, NOT PRODUCTION: SQLite, in-process ASGI, instant stand-in model",
+  "python": "3.12.3",
+  "machine": "Linux x86_64",
+  "phases": [
+    {
+      "endpoint": "chat",
+      "requests": 200,
+      "concurrency": 1,
+      "wall_s": 1.56,
+      "throughput_rps": 127.9,
+      "latency_ms": {
+        "mean": 7.8,
+        "p50": 7.8,
+        "p95": 9.5,
+        "p99": 11.0,
+        "max": 11.0
+      },
+      "status_codes": {
+        "200": 200
+      }
+    },
+    {
+      "endpoint": "stream",
+      "requests": 200,
+      "concurrency": 1,
+      "wall_s": 2.73,
+      "throughput_rps": 73.3,
+      "latency_ms": {
+        "mean": 13.6,
+        "p50": 14.0,
+        "p95": 18.4,
+        "p99": 21.6,
+        "max": 21.8
+      },
+      "status_codes": {
+        "200": 200
+      }
+    },
+    {
+      "endpoint": "agent",
+      "requests": 200,
+      "concurrency": 1,
+      "wall_s": 4.28,
+      "throughput_rps": 46.7,
+      "latency_ms": {
+        "mean": 21.4,
+        "p50": 19.9,
+        "p95": 26.7,
+        "p99": 36.6,
+        "max": 135.2
+      },
+      "status_codes": {
+        "200": 200
+      }
+    }
+  ]
+}

@@ -83,7 +83,7 @@ Single source of truth. Tick a task and commit in the same step.
 - [x] Admin API, budget caps, retention/delete-user-data (tests: tests/integration/test_admin_api.py)
 - [x] Health/readiness, graceful shutdown, production bootstrap + CLI + demo provider
 - [x] Threat-model tests (tests/security/test_threat_model.py, rows 1-8 TESTED) + doc consistency test
-- [ ] Load test on dev adapters (real numbers, labeled as non-production)
+- [x] Load test on dev adapters (scripts/loadtest.py, docs/LOADTEST.md; labeled not production)
 - [ ] README with quickstart, runbook, demo script, LICENSE, CONTRIBUTING
 - [ ] Dockerfile, docker-compose.yml, Keycloak realm (UNVERIFIED)
 - [ ] Final ruff, mypy, pytest; build zip; verify zip in fresh venv
