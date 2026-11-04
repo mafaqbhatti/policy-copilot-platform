@@ -221,3 +221,6 @@ Format: what, why, alternatives.
 ## D-050 Health, readiness and graceful shutdown
 - What: `/healthz` never touches a dependency. `/readyz` checks the database and tool servers (cached 2 s, 2 s timeout) and returns check names with ok/fail only. On shutdown the replica reports `draining` (503), refuses new work with 503 + Retry-After, waits up to `shutdown_grace_s` (default 15) for in-flight requests, then closes resources.
 - Not covered: a SIGTERM-to-load-balancer delay (the orchestrator's pre-stop hook should provide it) and streaming responses longer than the grace period, which are cut when it expires.
+
+## D-051 Settings never print credentials
+- What: `db_url`, `redis_url`, `tickets_db_url` and `metrics_token` are hidden from `repr()` and masked in `model_dump()`/JSON. Code still reads the real value from the attribute. Found by the threat-model test for row 6: a `Settings` repr used to show the metrics token and any password inside a database URL.

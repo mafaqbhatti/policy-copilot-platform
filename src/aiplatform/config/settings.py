@@ -6,7 +6,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, model_validator
+from pydantic import Field, field_serializer, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 Tier = Literal["fast", "standard", "strong"]
@@ -28,7 +28,9 @@ class Settings(BaseSettings):
     )
 
     env: Literal["dev", "test", "prod"] = "dev"
-    db_url: str = "sqlite:///./data/aiplatform.sqlite3"
+    db_url: str = Field(
+        default="sqlite:///./data/aiplatform.sqlite3", repr=False
+    )  # may hold a password
 
     llm_provider: Literal["fake", "demo", "litellm"] = "fake"
     model_fast: str = "fake-fast"
@@ -52,7 +54,9 @@ class Settings(BaseSettings):
     model_fallbacks_fast: str = ""
     model_fallbacks_standard: str = ""
     model_fallbacks_strong: str = ""
-    metrics_token: str = ""  # bearer token for /metrics; required in prod or the route is hidden
+    metrics_token: str = Field(
+        default="", repr=False
+    )  # bearer token for /metrics; required in prod or the route is hidden
     tool_read_retries: int = Field(default=1, ge=0, le=3)  # read tools only; never writes
     # What to do when document search is down: answer without documents (with a visible warning)
     # or refuse.
@@ -125,7 +129,7 @@ class Settings(BaseSettings):
     cache_backend: Literal["memory", "redis"] = "memory"
     cache_ttl_s: int = Field(default=3600, gt=0)
     cache_max_entries: int = Field(default=1000, ge=1)
-    redis_url: str = "redis://localhost:6379/0"
+    redis_url: str = Field(default="redis://localhost:6379/0", repr=False)  # may hold a password
     semantic_cache_enabled: bool = False
     semantic_cache_threshold: float = Field(default=0.92, ge=0.5, le=1.0)
     semantic_cache_audit_sample: float = Field(default=0.05, ge=0, le=1)
@@ -134,7 +138,7 @@ class Settings(BaseSettings):
     router_long_input_chars: int = Field(default=3000, gt=0)
     guardrails_enabled: bool = True
     guardrails_path: Path = Path("config/guardrails.yaml")
-    tickets_db_url: str = ""  # empty: same database as db_url
+    tickets_db_url: str = Field(default="", repr=False)  # empty: same database as db_url
     approval_webhook_url: str = ""
     approval_reminder_after_s: float = Field(default=900, gt=0)
     approval_indeterminate_after_s: float = Field(default=300, gt=0)
@@ -168,6 +172,11 @@ class Settings(BaseSettings):
             merged = out.setdefault(primary, [])
             merged.extend(m for m in extra if m != primary and m not in merged)
         return out
+
+    @field_serializer("db_url", "redis_url", "tickets_db_url", "metrics_token")
+    def _mask_secrets(self, value: str) -> str:
+        """Dumps (logs, debug endpoints) never carry credentials; code reads the attribute."""
+        return "***" if value else ""
 
     @model_validator(mode="after")
     def _validate(self) -> Settings:
