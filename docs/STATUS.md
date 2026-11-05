@@ -84,8 +84,8 @@ Single source of truth. Tick a task and commit in the same step.
 - [x] Health/readiness, graceful shutdown, production bootstrap + CLI + demo provider
 - [x] Threat-model tests (tests/security/test_threat_model.py, rows 1-8 TESTED) + doc consistency test
 - [x] Load test on dev adapters (scripts/loadtest.py, docs/LOADTEST.md; labeled not production)
-- [ ] README with quickstart, runbook, demo script, LICENSE, CONTRIBUTING
-- [ ] Dockerfile, docker-compose.yml, Keycloak realm (UNVERIFIED)
+- [x] README with quickstart, RUNBOOK, demo script (scripts/demo.sh, docs/DEMO.md), LICENSE (Apache-2.0), CONTRIBUTING
+- [x] Dockerfile, docker-compose.yml, Keycloak realm (written; compose config validated; images never built: UNVERIFIED)
 - [ ] Final ruff, mypy, pytest; build zip; verify zip in fresh venv
 - [ ] present_files once; final report
 

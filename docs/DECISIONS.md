@@ -224,3 +224,11 @@ Format: what, why, alternatives.
 
 ## D-051 Settings never print credentials
 - What: `db_url`, `redis_url`, `tickets_db_url` and `metrics_token` are hidden from `repr()` and masked in `model_dump()`/JSON. Code still reads the real value from the attribute. Found by the threat-model test for row 6: a `Settings` repr used to show the metrics token and any password inside a database URL.
+
+## D-052 License is Apache-2.0
+- What: `LICENSE` is the Apache License 2.0 text from the system's license store; `pyproject.toml` already declared it. Chosen over MIT for the explicit patent grant, which matters for a security-relevant reference implementation people will copy from.
+
+## D-053 Container files are written but unproven
+- What: `Dockerfile`, `docker-compose.yml`, the Prometheus compose config and the Keycloak realm exist so a self-hoster has a starting point. The sandbox has the Docker CLI but no daemon: only `docker compose config` (schema validation, with and without the `oidc` profile) and JSON/YAML parsing were run. No image was built, nothing was started. All are UNVERIFIED.
+- The image runs the project from `/app/src` (not installed as a package) because the MCP tool server and config are located relative to the repository root.
+- Compose defaults to dev header auth so the demo needs no token; Keycloak is an opt-in profile.

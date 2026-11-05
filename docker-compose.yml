@@ -1,0 +1,74 @@
+# UNVERIFIED: never run (no Docker in the build sandbox). Image tags and Keycloak/Grafana flags were
+# written from documentation knowledge, not checked. Expect to adjust on first `docker compose up`.
+#
+#   docker compose up --build            # api + postgres + redis + prometheus + grafana
+#   docker compose --profile oidc up     # also Keycloak with the sample realm
+#
+# Default auth here is the DEV header authenticator (env=dev) so the demo works without a token.
+# For OIDC see docs/RUNBOOK.md ("Switching to Keycloak"). Passwords below are demo values only.
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_PASSWORD: demo-only-change-me
+      POSTGRES_DB: aiplatform
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d aiplatform"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+
+  api:
+    build: .
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_started}
+    environment:
+      AIPLATFORM_ENV: dev
+      AIPLATFORM_LLM_PROVIDER: demo          # set to litellm and add model ids + keys for real answers
+      AIPLATFORM_DB_URL: postgresql+psycopg://postgres:demo-only-change-me@postgres:5432/aiplatform
+      AIPLATFORM_REDIS_URL: redis://redis:6379/0
+      AIPLATFORM_CACHE_BACKEND: redis
+      AIPLATFORM_METRICS_TOKEN: demo-metrics-token
+      AIPLATFORM_EMBEDDING_DIM: "64"
+      AIPLATFORM_INGEST_ROOT: /app/evals/corpus
+    ports: ["8000:8000"]
+    stop_grace_period: 30s
+
+  seed:
+    build: .
+    depends_on:
+      api: {condition: service_started}
+    restart: "no"
+    environment:
+      AIPLATFORM_LLM_PROVIDER: demo
+      AIPLATFORM_DB_URL: postgresql+psycopg://postgres:demo-only-change-me@postgres:5432/aiplatform
+      AIPLATFORM_EMBEDDING_DIM: "64"
+    command: ["python", "-m", "aiplatform.cli", "seed-demo"]
+
+  prometheus:
+    image: prom/prometheus:latest
+    volumes: ["./deploy/prometheus/prometheus.compose.yml:/etc/prometheus/prometheus.yml:ro"]
+    ports: ["9090:9090"]
+
+  grafana:
+    image: grafana/grafana:latest
+    ports: ["3000:3000"]
+    # Add Prometheus (http://prometheus:9090) as a data source, then import deploy/grafana/aiplatform.json.
+
+  keycloak:
+    profiles: [oidc]
+    image: quay.io/keycloak/keycloak:latest
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: demo-only-change-me
+    volumes: ["./deploy/keycloak/aiplatform-realm.json:/opt/keycloak/data/import/aiplatform-realm.json:ro"]
+    ports: ["8080:8080"]
+
+volumes:
+  pgdata: {}

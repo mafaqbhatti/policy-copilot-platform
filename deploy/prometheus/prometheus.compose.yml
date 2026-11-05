@@ -1,0 +1,11 @@
+# For docker-compose.yml only. UNVERIFIED. The token matches AIPLATFORM_METRICS_TOKEN there (demo value).
+global:
+  scrape_interval: 15s
+scrape_configs:
+  - job_name: aiplatform
+    metrics_path: /metrics
+    authorization:
+      type: Bearer
+      credentials: demo-metrics-token
+    static_configs:
+      - targets: ["api:8000"]
