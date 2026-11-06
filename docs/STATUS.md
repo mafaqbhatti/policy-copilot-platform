@@ -86,12 +86,16 @@ Single source of truth. Tick a task and commit in the same step.
 - [x] Load test on dev adapters (scripts/loadtest.py, docs/LOADTEST.md; labeled not production)
 - [x] README with quickstart, RUNBOOK, demo script (scripts/demo.sh, docs/DEMO.md), LICENSE (Apache-2.0), CONTRIBUTING
 - [x] Dockerfile, docker-compose.yml, Keycloak realm (written; compose config validated; images never built: UNVERIFIED)
-- [ ] Final ruff, mypy, pytest; build zip; verify zip in fresh venv
+- [x] Final ruff, mypy, pytest (make check 606 passed; PG+Redis run 665 passed)
+- [ ] Build zip; verify zip in fresh venv
 - [ ] present_files once; final report
 
 ## Known gaps
+- Containers, Keycloak realm, Grafana/Prometheus rendering and the GitHub Actions workflow are UNVERIFIED (OPEN_QUESTIONS Q-014, Q-017). OTLP export and the Langfuse extra are not wired.
+- The `demo` model is a keyword stand-in; real answer quality, real embeddings and live provider behaviour (retries, breakers, fallbacks) are unmeasured (Q-015).
+- Load numbers are from dev adapters only (docs/LOADTEST.md). Graceful drain was not tested with a long stream in flight (Q-019).
+- User-data deletion keeps tickets and audit rows by design (D-046); audit retention is left to the operator.
 - pgvector cannot be installed in the sandbox; Postgres + pgvector adapter is UNVERIFIED (see OPEN_QUESTIONS.md).
-- Run persistence is in-memory until Milestone 2 (D-008).
 - RAG: offline eval gate is 30% false refusals with the hash embedder (see VERIFICATION.md); streaming citation validity is now enforced by the output guard (Milestone 5).
 - Tools: called only by the agent endpoint (`POST /v1/agent/runs`), which is non-streaming; `/v1/chat` and `/v1/chat/stream` never call tools. A streaming agent is not built.
 - Agent recovery runs lazily per tenant (on run/approval reads); a global sweep across tenants needs a maintenance database role (OPEN_QUESTIONS Q-008).
