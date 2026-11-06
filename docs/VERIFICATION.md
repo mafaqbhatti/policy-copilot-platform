@@ -117,3 +117,28 @@ Bugs found by the new tests: tool error codes `too_many_calls`, `approval_reject
 | LLM judge refuses without 30 labels / agreement / kappa | VERIFIED | `pytest tests/evals/test_judge.py -q` | 5 passed |
 | Live provider evals, Grafana rendering, Langfuse and OTLP export | UNVERIFIED | needs keys and services | see OPEN_QUESTIONS Q-014, Q-015 |
 
+
+### Milestone 7 (hardening and delivery)
+
+| Claim | Status | Command | Result |
+|---|---|---|---|
+| Admin API: 403 for employee, it-admin and exec on every route (denials audited); ingest path confined to `ingest_root` (`..`, absolute, symlink escape, missing folder all 400); ingest visible only in the admin's tenant; audit export is NDJSON, complete over 1,150 rows sharing timestamps, tenant scoped, capped, itself audited; usage; delete-user-data; purge; tenant facts read-only for employees | VERIFIED | `pytest tests/integration/test_admin_api.py -q` | 9 passed |
+| User-data deletion and age purge scoped by user and tenant, active runs skipped, on SQLite and PostgreSQL 16 (RLS-bound role) | VERIFIED | `AIPLATFORM_TEST_PG_DSN=... pytest tests/contract/test_retention.py -q -m "postgres or not postgres"` | 4 passed (2 tests x 2 adapters) |
+| Tenant-wide daily token budget (caps the tenant, not other tenants; 0 disables) | VERIFIED | `pytest tests/unit/test_limits.py -q` | 10 passed |
+| Production bootstrap from settings alone, CLI seed (idempotent), demo model answers with citations, ACL hides executive document, agent read, close ticket pauses and completes after an `it-agent` approves | VERIFIED | `pytest tests/integration/test_bootstrap_demo.py -q` | 2 passed |
+| Quickstart on a clean copy of the tree: `cp .env.example .env`, `python -m aiplatform.cli seed-demo`, uvicorn `aiplatform.bootstrap:build_app`; `/readyz`, UI at `/`, `/v1/chat` | VERIFIED | manual run on a copy in /tmp | readyz `{"status":"ready","checks":{"database":"ok","tools":"ok","retrieval":"ok"}}`, UI 200, chat 200 with citations (this run found and fixed a `.env.example` that pointed at a missing price file) |
+| `scripts/demo.sh` against the running server | VERIFIED | `bash scripts/demo.sh` | all 10 steps produced the expected output (self-approval refused, approval completes, audit shows both) |
+| `/healthz`, `/readyz` (database down gives 503 with no error text), draining refuses new work with 503 and waits for in-flight requests, grace expiry | VERIFIED | `pytest tests/integration/test_health_api.py -q` | 4 passed |
+| Real SIGTERM: server logs shutting down, waits for application shutdown, exits | VERIFIED (idle server; no in-flight request during the signal) | `pkill -TERM` on the uvicorn process | "Shutting down", "Application shutdown complete", "Finished server process" |
+| Threat-model rows 1-8 attacked end to end (direct, ticket-borne and document-borne injection; URL and secret exfiltration via tool arguments; cached executive answer vs employee, other tenant, ticket isolation; privilege escalation via arguments; forged, self-granted, replayed and cross-tenant approvals; secrets in requests vs logs, audit, prompt and settings repr; rate limit, quota, tenant budget, oversize input, step cap; quarantined poisoned documents never answerable) | VERIFIED with a scripted or demo model | `pytest tests/security/test_threat_model.py -q` | 14 passed. One real defect found and fixed: `Settings` printed the metrics token and database/Redis URLs (D-051) |
+| THREAT_MODEL.md has no PLANNED row and every test path it names exists | VERIFIED | `pytest tests/unit/test_threat_model_doc.py -q` | 2 passed |
+| Load test, dev adapters only | MEASURED, not production | `python scripts/loadtest.py --requests 600 --concurrency 20` | chat 89 req/s p95 337 ms, stream 61 req/s p95 443 ms, agent 45 req/s p95 773 ms at 20 clients; 8 ms / 14 ms / 20 ms p50 at 1 client; 0 errors. Details and limits: docs/LOADTEST.md |
+| Docker compose file is schema-valid (with and without the `oidc` profile) | VERIFIED (syntax only) | `docker compose config -q` | exit 0 |
+| Dockerfile builds, compose stack starts, Keycloak realm imports and issues usable tokens, Grafana/Prometheus render, pgvector search | UNVERIFIED | no Docker daemon, no pgvector, no Keycloak in the sandbox | see D-053, OPEN_QUESTIONS Q-001, Q-014 |
+
+### Milestone 7 totals
+
+`make check`: 606 passed, 60 skipped, 4 deselected, ruff and mypy strict (129 source files) clean.
+Full run with local PostgreSQL 16 and Redis 7 (`-m "postgres or not postgres"`): 665 passed, 5 skipped.
+`make eval`: exit 0, "eval gate passed (0 gate failures, suites: leakage, prompt, rag, router, safety, tools)".
+GitHub Actions workflow (`.github/workflows`): UNVERIFIED, never executed.

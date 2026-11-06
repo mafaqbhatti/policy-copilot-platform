@@ -2,7 +2,7 @@
 
 Single source of truth. Tick a task and commit in the same step.
 
-- Current milestone: 7
+- Current milestone: 7 (final delivery in progress)
 - Next action: Milestone 7: admin API (ingest, audit export), budget caps, retention, health/readiness, threat-model tests, load test, docs, Docker, zip
 
 ## Milestone 0: Scaffold, layers 01 and 02
