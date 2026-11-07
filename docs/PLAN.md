@@ -1,5 +1,7 @@
 # PLAN
 
+(Project name: Policy Copilot Platform, see D-054. Python package: `aiplatform`.)
+
 ## Scope restatement
 Build an open-source, self-hostable reference platform for running a production LLM assistant safely, implementing 12 layers (API call, system prompt, RAG, streaming, memory, MCP tools, RBAC + OAuth, human approval, guardrails, cache + router, fallback, observability + evals).
 

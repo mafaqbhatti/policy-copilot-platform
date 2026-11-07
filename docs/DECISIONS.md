@@ -2,7 +2,7 @@
 
 Format: what, why, alternatives.
 
-## D-001 Package name `aiplatform`
+## D-001 Package name `aiplatform` (project renamed in D-054)
 - What: top-level package is `aiplatform` under `src/`.
 - Why: the spec forbids `platform`, which shadows the standard library.
 - Alternatives: `ai_platform`, `llmplatform`.
@@ -232,3 +232,8 @@ Format: what, why, alternatives.
 - What: `Dockerfile`, `docker-compose.yml`, the Prometheus compose config and the Keycloak realm exist so a self-hoster has a starting point. The sandbox has the Docker CLI but no daemon: only `docker compose config` (schema validation, with and without the `oidc` profile) and JSON/YAML parsing were run. No image was built, nothing was started. All are UNVERIFIED.
 - The image runs the project from `/app/src` (not installed as a package) because the MCP tool server and config are located relative to the repository root.
 - Compose defaults to dev header auth so the demo needs no token; Keycloak is an opt-in profile.
+
+## D-054 Project name is Policy Copilot Platform; internal identifiers stay `aiplatform`
+- What: repository, distribution name (`policy-copilot-platform` in `pyproject.toml`), README title, API title, chat page, Grafana dashboard title, trace `service.name`, compose project and release zip all use the new name. The old name `aiplatform` was generic, hard to search for, and clashes with Google's `google-cloud-aiplatform` package.
+- Kept on purpose: the Python package `aiplatform` (renaming touches every import and test for no user-visible gain), the `AIPLATFORM_` environment prefix and `aiplatform_` metric prefix (existing `.env` files and dashboards keep working), the MCP identity key `aiplatform/identity` (a wire-protocol key), and the Keycloak realm, database and file names in `deploy/`.
+- Alternative: rename everything. Rejected as churn with a regression risk and no benefit to users; it can be done later as one mechanical change.

@@ -2,7 +2,7 @@
 # Test the zip itself: unzip to a temp dir, fresh venv, install from the pinned lock, run tests.
 set -euo pipefail
 
-ZIP="${1:-/mnt/user-data/outputs/aiplatform.zip}"
+ZIP="${1:-/mnt/user-data/outputs/policy-copilot-platform.zip}"
 PYTHON="${PYTHON:-/usr/bin/python3.12}"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT

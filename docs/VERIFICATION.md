@@ -144,3 +144,12 @@ Bugs found by the new tests: tool error codes `too_many_calls`, `approval_reject
 Full run with local PostgreSQL 16 and Redis 7 (`-m "postgres or not postgres"`): 665 passed, 5 skipped.
 `make eval`: exit 0, "eval gate passed (0 gate failures, suites: leakage, prompt, rag, router, safety, tools)".
 GitHub Actions workflow (`.github/workflows`): UNVERIFIED, never executed.
+
+### Rename to Policy Copilot Platform (D-054)
+
+| Claim | Status | Command | Result |
+|---|---|---|---|
+| Lint, types and tests after the rename | VERIFIED | `make check` | exit 0; 606 passed, 60 skipped, 4 deselected |
+| Eval gate unchanged | VERIFIED | `make eval` | "eval gate passed (0 gate failures, ...)" |
+| Lock file regenerated for the new distribution name | VERIFIED | `uv lock --offline` | resolved 111 packages; only the project entry changed name |
+| Release zip `policy-copilot-platform.zip` unpacks into a folder of the same name and passes the fresh-venv check | see below | `bash scripts/make_zip.sh && bash scripts/verify_zip.sh` | recorded after the run |

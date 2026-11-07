@@ -25,7 +25,8 @@ class Observability:
     def __init__(self, exporter: SpanExporter | None = None) -> None:
         self.exporter: SpanExporter = exporter or InMemorySpanExporter()
         self.metrics = Metrics()
-        self.provider = TracerProvider(resource=Resource.create({"service.name": "aiplatform"}))
+        resource = Resource.create({"service.name": "policy-copilot-platform"})
+        self.provider = TracerProvider(resource=resource)
         self.provider.add_span_processor(SimpleSpanProcessor(self.exporter))
         self.tracer: Tracer = self.provider.get_tracer("aiplatform")
 

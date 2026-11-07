@@ -1,3 +1,4 @@
+name: policy-copilot-platform
 # UNVERIFIED: never run (no Docker in the build sandbox). Image tags and Keycloak/Grafana flags were
 # written from documentation knowledge, not checked. Expect to adjust on first `docker compose up`.
 #

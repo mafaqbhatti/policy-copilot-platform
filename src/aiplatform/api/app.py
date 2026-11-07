@@ -95,7 +95,7 @@ def create_app(
             await app.state.cache.backend.aclose()
 
     lifecycle = Lifecycle()
-    app = FastAPI(title="aiplatform", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="Policy Copilot Platform", version="0.1.0", lifespan=lifespan)
     app.state.lifecycle = lifecycle
     app.add_middleware(LifecycleMiddleware, lifecycle=lifecycle)
     llm_client = build_resilient_client(settings, llm)

@@ -1,6 +1,6 @@
 <div align="center">
 
-# aiplatform
+# Policy Copilot Platform
 
 **A self-hostable reference platform for running an LLM assistant safely in a company.**
 Twelve production layers, built, tested and documented end to end, with an internal HR/IT policy assistant as the working example.
@@ -19,7 +19,7 @@ Twelve production layers, built, tested and documented end to end, with an inter
 
 Calling an LLM API is the easy part. The hard part is everything around it when real employees, real documents and real systems are involved: who may see which document, what happens when the model is tricked, who approves a destructive action, what happens when the provider is down, what it costs, and how you prove it works.
 
-`aiplatform` is a reference implementation of that "everything around it". It is not a chatbot wrapper. It is a multi-tenant backend where each of twelve concerns lives behind a typed interface, has a development adapter and a production adapter, and is covered by tests and an offline evaluation gate that runs without any API key.
+Policy Copilot Platform is a reference implementation of that "everything around it". It is not a chatbot wrapper. It is a multi-tenant backend where each of twelve concerns lives behind a typed interface, has a development adapter and a production adapter, and is covered by tests and an offline evaluation gate that runs without any API key.
 
 **The reference use case** is an internal assistant for HR and IT that:
 
@@ -99,13 +99,15 @@ Cross-cutting: multi-tenancy (`tenant_id` on every table and query plus PostgreS
 - **The model never decides who is allowed to do what.** Tool calls run with the caller's identity, are checked by the policy engine and an argument guard, and destructive calls need a human decision tied to the exact arguments. A model that is talked into asking for a deletion still cannot perform one.
 - **Retrieved text and tool output are data, not instructions.** They are wrapped as untrusted, scanned at ingestion (poisoned documents are quarantined and reported by rule id, never by content), and checked again on the way out.
 - **Failure is a designed state.** Timeouts, 429s and 5xx are retried with a deadline; a stream cut mid-answer is reported, never silently spliced to another model; if retrieval fails the user is told the answer is degraded.
-- **Nothing is claimed that was not run.** Every claim in the docs is marked VERIFIED or UNVERIFIED with the command behind it. Unfinished code raises `NotImplementedError` and is listed, not hidden. 53 recorded design decisions explain the trade-offs ([`docs/DECISIONS.md`](docs/DECISIONS.md)).
+- **Nothing is claimed that was not run.** Every claim in the docs is marked VERIFIED or UNVERIFIED with the command behind it. Unfinished code raises `NotImplementedError` and is listed, not hidden. 54 recorded design decisions explain the trade-offs ([`docs/DECISIONS.md`](docs/DECISIONS.md)).
 
 ## Quickstart (no API key, no Docker)
 
 Needs Python 3.12 and [uv](https://docs.astral.sh/uv/).
 
 ```bash
+git clone https://github.com/M-Afaq-Bhatti/policy-copilot-platform.git
+cd policy-copilot-platform
 cp .env.example .env     # works as-is: dev adapters and the demo model
 make install             # uv sync --frozen (pinned lock file)
 make run                 # loads the sample corpus and demo tickets, serves http://127.0.0.1:8000
@@ -130,7 +132,7 @@ The tour shows, in ten steps: a cited answer, an executive-only document staying
 | `make run` | Seed demo data and serve on 127.0.0.1:8000 |
 | `python -m aiplatform.cli ingest <folder> --tenant <id>` | Ingest a folder that contains an `acl.yaml` |
 | `python scripts/loadtest.py` | Dev-adapter load test (not production numbers) |
-| `bash scripts/verify_zip.sh` | Build the release zip's contents in a fresh venv and run the whole check |
+| `bash scripts/make_zip.sh`, then `bash scripts/verify_zip.sh` | Build the release zip, then unzip it into a fresh venv and run the whole check |
 | `docker compose up --build` | API + Postgres + Redis + Prometheus + Grafana (UNVERIFIED, see below) |
 
 PostgreSQL and Redis tests run when `AIPLATFORM_TEST_PG_DSN` and `AIPLATFORM_TEST_REDIS_URL` are set; otherwise they are skipped. Live-provider tests sit behind the `live` marker and need your own keys.
@@ -153,7 +155,7 @@ OpenAPI docs are served by FastAPI at `/docs` when the server runs.
 ## Repository layout
 
 ```
-src/aiplatform/   the platform: one package per layer, plus api/ (routes), config/, db/, limits/, retention/
+src/aiplatform/   the platform (Python package name): one package per layer, plus api/ (routes), config/, db/, limits/, retention/
 mcp_servers/      the ticketing MCP server
 config/           policy.yaml, guardrails.yaml, tool manifests, example price table
 prompts/          versioned system prompt layers
@@ -163,6 +165,8 @@ deploy/           Prometheus and Grafana config, Keycloak realm (UNVERIFIED)
 docs/             PLAN, STATUS, DECISIONS, THREAT_MODEL, VERIFICATION, OPEN_QUESTIONS, RUNBOOK, DEMO, LOADTEST
 scripts/          demo.sh, loadtest.py, make_zip.sh, verify_zip.sh
 ```
+
+> **Naming.** The project is called Policy Copilot Platform. The Python package is still `aiplatform`, environment variables start with `AIPLATFORM_`, and Prometheus metrics start with `aiplatform_`. These internal identifiers are kept stable on purpose (see D-054 in `docs/DECISIONS.md`), so existing `.env` files and dashboards keep working.
 
 ## Honest limitations
 
@@ -183,7 +187,7 @@ The full list, with owners and next steps, is in [`docs/STATUS.md`](docs/STATUS.
 |---|---|
 | [`docs/VERIFICATION.md`](docs/VERIFICATION.md) | Each claim, the command that checked it, the real result, VERIFIED or UNVERIFIED |
 | [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) | 24 threats, the control for each, and the test that proves it |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md) | 53 design decisions with alternatives and trade-offs |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | 54 design decisions with alternatives and trade-offs |
 | [`docs/RUNBOOK.md`](docs/RUNBOOK.md) | Production checklist, operations, alerts, incident playbook |
 | [`docs/DEMO.md`](docs/DEMO.md) | The ten-step demo and what each step proves |
 | [`docs/LOADTEST.md`](docs/LOADTEST.md) | Load test method, results and limits |

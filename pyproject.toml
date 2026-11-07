@@ -1,7 +1,8 @@
 [project]
-name = "aiplatform"
+name = "policy-copilot-platform"
 version = "0.1.0"
-description = "Open-source, self-hostable reference platform for running a production LLM assistant safely."
+description = "Self-hostable LLM platform with RBAC-aware RAG, human approvals, guardrails and offline evals: 12 production layers around an HR/IT policy assistant."
+keywords = ["llm", "rag", "fastapi", "mcp", "guardrails", "rbac", "human-in-the-loop", "llm-evaluation", "multi-tenant"]
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 license = { text = "Apache-2.0" }
