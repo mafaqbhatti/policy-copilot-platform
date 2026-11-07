@@ -152,4 +152,4 @@ GitHub Actions workflow (`.github/workflows`): UNVERIFIED, never executed.
 | Lint, types and tests after the rename | VERIFIED | `make check` | exit 0; 606 passed, 60 skipped, 4 deselected |
 | Eval gate unchanged | VERIFIED | `make eval` | "eval gate passed (0 gate failures, ...)" |
 | Lock file regenerated for the new distribution name | VERIFIED | `uv lock --offline` | resolved 111 packages; only the project entry changed name |
-| Release zip `policy-copilot-platform.zip` unpacks into a folder of the same name and passes the fresh-venv check | see below | `bash scripts/make_zip.sh && bash scripts/verify_zip.sh` | recorded after the run |
+| Release zip `policy-copilot-platform.zip` unpacks into a folder of the same name and passes the fresh-venv check | VERIFIED | `bash scripts/make_zip.sh && bash scripts/verify_zip.sh` | top-level folder `policy-copilot-platform/`; fresh venv from the lock: 606 passed, 60 skipped, 4 deselected; "verify_zip: OK" |
