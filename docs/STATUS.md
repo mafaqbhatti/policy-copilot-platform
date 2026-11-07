@@ -2,7 +2,7 @@
 
 Single source of truth. Tick a task and commit in the same step.
 
-- Current milestone: 7 (final delivery in progress)
+- Current milestone: 7 (complete)
 - Next action: Milestone 7: admin API (ingest, audit export), budget caps, retention, health/readiness, threat-model tests, load test, docs, Docker, zip
 
 ## Milestone 0: Scaffold, layers 01 and 02
@@ -87,8 +87,8 @@ Single source of truth. Tick a task and commit in the same step.
 - [x] README with quickstart, RUNBOOK, demo script (scripts/demo.sh, docs/DEMO.md), LICENSE (Apache-2.0), CONTRIBUTING
 - [x] Dockerfile, docker-compose.yml, Keycloak realm (written; compose config validated; images never built: UNVERIFIED)
 - [x] Final ruff, mypy, pytest (make check 606 passed; PG+Redis run 665 passed)
-- [ ] Build zip; verify zip in fresh venv
-- [ ] present_files once; final report
+- [x] Build zip; verify zip in fresh venv (scripts/verify_zip.sh OK; quickstart from the zip works)
+- [x] present_files once; final report
 
 ## Known gaps
 - Containers, Keycloak realm, Grafana/Prometheus rendering and the GitHub Actions workflow are UNVERIFIED (OPEN_QUESTIONS Q-014, Q-017). OTLP export and the Langfuse extra are not wired.
