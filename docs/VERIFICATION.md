@@ -153,3 +153,16 @@ GitHub Actions workflow (`.github/workflows`): UNVERIFIED, never executed.
 | Eval gate unchanged | VERIFIED | `make eval` | "eval gate passed (0 gate failures, ...)" |
 | Lock file regenerated for the new distribution name | VERIFIED | `uv lock --offline` | resolved 111 packages; only the project entry changed name |
 | Release zip `policy-copilot-platform.zip` unpacks into a folder of the same name and passes the fresh-venv check | VERIFIED | `bash scripts/make_zip.sh && bash scripts/verify_zip.sh` | top-level folder `policy-copilot-platform/`; fresh venv from the lock: 606 passed, 60 skipped, 4 deselected; "verify_zip: OK" |
+
+### Live Deployment — M0 Baseline (2026-12-18, Windows host, branch `live-deploy` from tag `pre-live-deploy`)
+
+| Claim | Status | Command | Result |
+|---|---|---|---|
+| Clean working tree, tag `pre-live-deploy`, branch `live-deploy` | VERIFIED | `git tag pre-live-deploy; git checkout -b live-deploy` | Created from `cc83389` |
+| Frozen install | VERIFIED | `uv sync --frozen` | exit 0; installed locked dev + runtime packages |
+| Lint and format | VERIFIED | `.venv\Scripts\ruff.exe check src tests mcp_servers evals` and `format --check` | All checks passed; 220 files formatted |
+| Type check (`mypy --strict`) | UNVERIFIED (local Windows host) | `.venv\Scripts\python.exe -m mypy` | Blocked by Windows Application Control on mypyc `.pyd` DLL (`ImportError: DLL load failed while importing main`); see Q-020. Runs in GitHub Actions `ubuntu-latest`. |
+| Unit + integration + contract + security test suite | VERIFIED | `.venv\Scripts\python.exe -m pytest -q` | 606 passed, 60 skipped, 4 deselected (after fixing `test_sse_consumer_task_cancellation_cancels_upstream` `delay_s=0.01 -> 0.02` for Windows 15.625 ms asyncio clock resolution) |
+| Offline eval gate | VERIFIED | `.venv\Scripts\python.exe -m evals.runner.cli --provider fake` | exit 0; `eval gate passed (0 gate failures, suites: ['leakage', 'prompt', 'rag', 'router', 'safety', 'tools'])` |
+| Repo hygiene (Kai PDF, `.env`, `SECURITY.md`) | VERIFIED | `git status --ignored -s` | `Policy_Copilot_Platform_Engineering_Guide_for_Kai.pdf` and `.env` are untracked and gitignored; `SECURITY.md` added |
+| Docker daemon / local pgvector tests | UNVERIFIED | `docker info` | Docker Desktop daemon not running (`npipe:////./pipe/docker_engine` unavailable); see Q-020 |

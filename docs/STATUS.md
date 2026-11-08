@@ -2,8 +2,72 @@
 
 Single source of truth. Tick a task and commit in the same step.
 
-- Current milestone: 7 (complete)
-- Next action: Milestone 7: admin API (ingest, audit export), budget caps, retention, health/readiness, threat-model tests, load test, docs, Docker, zip
+- Current milestone: Live deployment — M1 (Backend hardening)
+- Next action: M1.1 CORS allow-list middleware and startup validation
+
+## Live deployment
+
+### M0: Baseline and hygiene
+- [x] Confirm clean working tree, tag `pre-live-deploy`, create branch `live-deploy`
+- [x] Verify hygiene: confirm Kai PDF and `.env` are untracked/gitignored and README changes are committed
+- [x] Add `SECURITY.md`
+- [x] Update `docs/PLAN.md` and add `Live deployment` checklist to `docs/STATUS.md`
+- [x] Run baseline checks (`ruff`, `mypy`, `pytest`, offline eval gate) and record in `docs/VERIFICATION.md`
+
+### M1: Backend hardening
+- [ ] CORS allow-list from settings (validated at startup, no wildcard in prod, no cookies) + tests
+- [ ] Proxy-aware headers (trusted proxy only), security headers, request-size limit + tests
+- [ ] DB engine options (pool size, overflow, recycle, connect timeout, SSL, pooler mode disabling prepared statements in transaction mode) + docs & tests
+- [ ] `cli init-db` (idempotent) + generated `supabase/migrations/0001_init.sql` + DDL match test + embedding_dim mismatch fail-fast + role grant
+- [ ] Data API lockdown (`REVOKE` on `anon`/`authenticated`) + `scripts/check_supabase_security.py` + tests
+- [ ] Wire `SqlQuotaStore` and implement `SqlUsageRecorder` for persistence across restarts (keep in-memory for dev) + tests
+- [ ] Demo safety: `demo_paused` switch, demo quotas, output token cap, short retention, `GET /v1/public/config` + tests
+
+### M2: Identity and demo data
+- [ ] `supabase/migrations/0002_auth_hook.sql` (`profiles` table + custom access-token hook) + OIDC config & docs
+- [ ] Supabase-shaped JWT tests (locally generated asymmetric keys, issuer/audience/claims)
+- [ ] `scripts/seed_supabase_demo.py` (idempotent, local, 4 personas + probe user, reads service-role key from env) + tests
+- [ ] Idempotent `cli seed-demo` for Postgres + admin-only `POST /v1/admin/demo/reset` scoped to demo tenant + tests
+
+### M3: Real model path and measured metrics
+- [ ] LiteLLM wiring for 3 chat tiers, fallbacks, embeddings + price-table template with placeholders
+- [ ] `make eval-live` target writing `evals/reports/live/<date>.json` (unexecuted live; tested against fake)
+- [ ] `request_metrics` table + bounded async writer (drops under overload, counts drops) + persona-derived traffic source
+- [ ] `GET /v1/public/stats` (no auth, rate limited, ~60s cache, 24h & 7d windows, sample sizes, empty state, no PII) + tests
+- [ ] `GET /v1/public/evals` (serves committed live eval reports + negative-control results) + tests
+
+### M4: Frontend (`web/`)
+- [ ] Read installed design/web skills and write `docs/DESIGN.md` (palette, type, wireframes, anti-tells review)
+- [ ] Scaffold `web/` (Vite, React, TS strict, React Router, supabase-js, CSS design tokens, `fetch` SSE reader)
+- [ ] Screen 1: Assistant (persona switcher, streaming, numbered citations, stop, retract/degraded/IDK/error handling, redaction bar)
+- [ ] Screen 2: Approvals and runs (timeline, tool call + argument hash, pending approvals, refused self-approval)
+- [ ] Screen 3: Trust console (one-click red-team runner with audit entries + 3-persona role-diff view)
+- [ ] Screen 4: Live metrics and evals (from public endpoints, provenance, negative control, honest n=0 empty state)
+- [ ] Screen 5: Architecture (12 layers from one data file linking to code, tests, VERIFICATION)
+- [ ] Required states (cold-start waking with progress/retry, demo paused, quota reached, signed out) + a11y + AA contrast script + 360 px responsive
+- [ ] Frontend verification (`npm ci`, `tsc --noEmit`, eslint, Vitest, `vite build`, bundle size, browser screenshots in `docs/screenshots/`)
+
+### M5: Deployment config and CI/CD
+- [ ] `render.yaml` (native Python, pinned version, frozen uv, uvicorn on `$PORT` with proxy headers, `/healthz`, CI deploy hook)
+- [ ] `web/vercel.json` (SPA rewrite + strict CSP for API and Supabase origins)
+- [ ] GitHub Actions: `ci.yml`, `deploy.yml`, `keepwarm.yml`, `probe.yml` (YAML validated; marked UNVERIFIED until run on GitHub)
+- [ ] `docs/DEPLOY.md` (exact ordered manual steps, env tables, spend limit, rollback, job-search push checklist)
+
+### M6: Live verification kit
+- [ ] `scripts/smoke_live.py` + local tests
+- [ ] `scripts/loadtest_live.py` + local tests
+- [ ] `scripts/render_readme_metrics.py` + local tests
+- [ ] `docs/LIVE_VERIFICATION.md` (every UNVERIFIED item, command, recording location)
+
+### M7: Documentation for recruiters
+- [ ] Restructure `README.md` (live URL placeholders, 3-sentence pitch, 60s tour, generated metrics block, screenshots, honest limitations)
+- [ ] Write `docs/CASE_STUDY.md` and `docs/LESSONS.md`
+- [ ] Add new `docs/THREAT_MODEL.md` rows mapped to passing tests (doc-consistency test passes)
+- [ ] Add repo polish checklist (description, topics, pinned repo, v1.0.0 release notes)
+
+### M8: Final checks
+- [ ] Run full verification (`ruff`, `mypy`/CI note, `pytest`, offline eval gate, web checks, local secret scan)
+- [ ] Confirm clean `git status` and commit history; write final report
 
 ## Milestone 0: Scaffold, layers 01 and 02
 - [x] git init, repo directory layout
