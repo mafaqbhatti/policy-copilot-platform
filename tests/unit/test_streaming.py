@@ -333,7 +333,9 @@ async def test_sse_disconnect_cancels_upstream_and_persists() -> None:
 
 
 async def test_sse_consumer_task_cancellation_cancels_upstream() -> None:
-    fake = FakeLLMProvider([FakeStep(chunks=[f"w{i} " for i in range(200)], delay_s=0.01)])
+    # delay_s=0.02 exceeds Windows asyncio's 15.625 ms timer resolution so the stream
+    # is still in flight when cancelled at 0.1 s on both Linux and Windows.
+    fake = FakeLLMProvider([FakeStep(chunks=[f"w{i} " for i in range(200)], delay_s=0.02)])
     rig = Rig(fake, holdback=1)
 
     async def consume() -> None:
