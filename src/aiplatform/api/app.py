@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
 from aiplatform.agent.factory import AgentBundle, build_agent, build_audit
@@ -119,6 +120,20 @@ def create_app(
         resilience_stats.listeners.append(observability.metrics.on_resilience)
     app.state.resilience_stats = resilience_stats
     app.add_middleware(MetricsMiddleware, obs=observability)
+    cors_origins = settings.parsed_cors_origins()
+    if cors_origins:
+        allowed_headers = ["Authorization", "Content-Type", "X-Request-Id"]
+        if settings.env != "prod":
+            allowed_headers.extend(["X-Tenant-Id", "X-User-Id", "X-Roles"])
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=cors_origins,
+            allow_credentials=False,
+            allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+            allow_headers=allowed_headers,
+            expose_headers=["X-Request-Id", "Retry-After"],
+            max_age=600,
+        )
     app.state.obs = observability
     app.state.run_store = runs
     app.state.usage = usage_recorder

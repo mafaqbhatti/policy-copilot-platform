@@ -3,7 +3,7 @@
 Single source of truth. Tick a task and commit in the same step.
 
 - Current milestone: Live deployment — M1 (Backend hardening)
-- Next action: M1.1 CORS allow-list middleware and startup validation
+- Next action: M1.2 Proxy headers, security headers, and request-size limit
 
 ## Live deployment
 
@@ -15,7 +15,7 @@ Single source of truth. Tick a task and commit in the same step.
 - [x] Run baseline checks (`ruff`, `mypy`, `pytest`, offline eval gate) and record in `docs/VERIFICATION.md`
 
 ### M1: Backend hardening
-- [ ] CORS allow-list from settings (validated at startup, no wildcard in prod, no cookies) + tests
+- [x] CORS allow-list from settings (validated at startup, no wildcard in prod, no cookies) + tests
 - [ ] Proxy-aware headers (trusted proxy only), security headers, request-size limit + tests
 - [ ] DB engine options (pool size, overflow, recycle, connect timeout, SSL, pooler mode disabling prepared statements in transaction mode) + docs & tests
 - [ ] `cli init-db` (idempotent) + generated `supabase/migrations/0001_init.sql` + DDL match test + embedding_dim mismatch fail-fast + role grant

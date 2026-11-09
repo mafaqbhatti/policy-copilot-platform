@@ -5,6 +5,7 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import Field, field_serializer, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -90,6 +91,11 @@ class Settings(BaseSettings):
     client_write_timeout_s: float = Field(default=30.0, gt=0)
     retract_message: str = "This response was withdrawn because it violated a content policy."
 
+    # CORS & HTTP hardening
+    cors_origins: str = ""  # comma-separated explicit origins (no wildcard '*' in prod)
+    trusted_proxy_hosts: str = "127.0.0.1"  # comma-separated proxy IPs/CIDRs for X-Forwarded-*
+    max_request_body_bytes: int = Field(default=1_048_576, ge=1024)
+
     # Authentication (layer 07). dev_header is for local development only (refused when env=prod).
     auth_mode: Literal["dev_header", "oidc"] = "dev_header"
     oidc_issuer: str = ""
@@ -155,6 +161,14 @@ class Settings(BaseSettings):
     memory_fact_retention_days: int | None = Field(default=365, ge=1)
     conversation_retention_days: int = Field(default=90, ge=1)
 
+    def parsed_cors_origins(self) -> list[str]:
+        """Explicit list of allowed CORS origins parsed from comma-separated `cors_origins`."""
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    def parsed_trusted_proxies(self) -> list[str]:
+        """List of trusted reverse-proxy hosts/CIDRs for forwarded headers."""
+        return [h.strip() for h in self.trusted_proxy_hosts.split(",") if h.strip()]
+
     def model_for_tier(self, tier: Tier) -> str:
         return {
             "fast": self.model_fast,
@@ -206,6 +220,20 @@ class Settings(BaseSettings):
             raise ConfigError("retry_max_delay_s must be >= retry_base_delay_s")
         if self.env == "prod" and self.llm_provider != "litellm":
             raise ConfigError(f"llm_provider={self.llm_provider!r} is not allowed when env='prod'")
+        for origin in self.parsed_cors_origins():
+            if origin == "*":
+                if self.env == "prod":
+                    raise ConfigError("cors_origins wildcard '*' is not allowed when env='prod'")
+                continue
+            parts = urlsplit(origin)
+            if parts.scheme not in {"http", "https"} or not parts.netloc:
+                raise ConfigError(f"invalid CORS origin {origin!r}: expected http(s)://host[:port]")
+            if parts.path not in {"", "/"} or origin.endswith("/") or parts.query or parts.fragment:
+                raise ConfigError(
+                    f"invalid CORS origin {origin!r}: no path, trailing slash, or query allowed"
+                )
+            if self.env == "prod" and parts.scheme != "https":
+                raise ConfigError(f"cors_origins entry {origin!r} must use https when env='prod'")
         return self
 
 
