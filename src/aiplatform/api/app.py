@@ -9,6 +9,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from aiplatform.agent.factory import AgentBundle, build_agent, build_audit
 from aiplatform.agent.run_store import InMemoryRunStore, RunStore
@@ -23,6 +24,7 @@ from aiplatform.api.health import router as health_router
 from aiplatform.api.memory_routes import router as memory_router
 from aiplatform.api.metrics_route import MetricsMiddleware
 from aiplatform.api.metrics_route import router as metrics_router
+from aiplatform.api.security_mw import RequestSizeLimitMiddleware, SecurityHeadersMiddleware
 from aiplatform.api.stream_route import router as stream_router
 from aiplatform.auth.factory import build_authenticator
 from aiplatform.cache.factory import CacheBundle, build_cache
@@ -120,6 +122,8 @@ def create_app(
         resilience_stats.listeners.append(observability.metrics.on_resilience)
     app.state.resilience_stats = resilience_stats
     app.add_middleware(MetricsMiddleware, obs=observability)
+    app.add_middleware(RequestSizeLimitMiddleware, max_bytes=settings.max_request_body_bytes)
+    app.add_middleware(SecurityHeadersMiddleware, env=settings.env)
     cors_origins = settings.parsed_cors_origins()
     if cors_origins:
         allowed_headers = ["Authorization", "Content-Type", "X-Request-Id"]
@@ -134,6 +138,9 @@ def create_app(
             expose_headers=["X-Request-Id", "Retry-After"],
             max_age=600,
         )
+    trusted_proxies = settings.parsed_trusted_proxies()
+    if trusted_proxies:
+        app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=trusted_proxies)
     app.state.obs = observability
     app.state.run_store = runs
     app.state.usage = usage_recorder
