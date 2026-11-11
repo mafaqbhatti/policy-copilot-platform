@@ -42,7 +42,7 @@ from aiplatform.memory.service import MemoryService
 from aiplatform.observability.generations import GenerationRecorder
 from aiplatform.observability.logging import get_logger
 from aiplatform.observability.tracing import Observability
-from aiplatform.observability.usage import InMemoryUsageRecorder, UsageRecorder
+from aiplatform.observability.usage import UsageRecorder, build_usage_recorder
 from aiplatform.policy.engine import PolicyEngine
 from aiplatform.prompts.loader import PromptStore
 from aiplatform.prompts.tenants import StaticTenantConfigProvider, TenantConfigProvider
@@ -104,13 +104,13 @@ def create_app(
     llm_client = build_resilient_client(settings, llm)
     observability = obs or Observability()
     runs = run_store or InMemoryRunStore()
-    usage_recorder = usage or InMemoryUsageRecorder()
     db_engine = make_engine_from_settings(settings)
     app.state.db_engine = db_engine
+    usage_recorder = usage or build_usage_recorder(settings, engine=db_engine)
     if memory is None and settings.memory_enabled:
         memory = build_memory(settings, llm_client, engine=db_engine)
     app.state.memory = memory
-    limits = limits or build_limits(settings)
+    limits = limits or build_limits(settings, engine=db_engine)
     app.state.limits = limits
 
     policy = policy or PolicyEngine.from_file(settings.policy_path)

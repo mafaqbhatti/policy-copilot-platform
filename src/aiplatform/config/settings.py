@@ -127,6 +127,9 @@ class Settings(BaseSettings):
     daily_token_quota: int = Field(default=200_000, ge=0)  # per user per UTC day; 0 disables
     # Cap for a whole tenant per UTC day (denial of wallet); 0 disables. May overshoot by one call.
     tenant_daily_token_budget: int = Field(default=2_000_000, ge=0)
+    # Persistence for quotas and usage totals: "auto" uses SQL in prod or on Postgres, memory in dev
+    quota_store: Literal["auto", "memory", "sql"] = "auto"
+    usage_store: Literal["auto", "memory", "sql"] = "auto"
     policy_path: Path = Path("config/policy.yaml")
     # Admin ingestion reads only below this folder; a request names a sub-folder of it.
     ingest_root: Path = Path("evals/corpus")
@@ -176,6 +179,20 @@ class Settings(BaseSettings):
     def parsed_trusted_proxies(self) -> list[str]:
         """List of trusted reverse-proxy hosts/CIDRs for forwarded headers."""
         return [h.strip() for h in self.trusted_proxy_hosts.split(",") if h.strip()]
+
+    def use_sql_quota(self) -> bool:
+        if self.quota_store == "sql":
+            return True
+        if self.quota_store == "memory":
+            return False
+        return self.env == "prod" or self.db_url.startswith("postgresql")
+
+    def use_sql_usage(self) -> bool:
+        if self.usage_store == "sql":
+            return True
+        if self.usage_store == "memory":
+            return False
+        return self.env == "prod" or self.db_url.startswith("postgresql")
 
     def model_for_tier(self, tier: Tier) -> str:
         return {
@@ -228,6 +245,10 @@ class Settings(BaseSettings):
             raise ConfigError("retry_max_delay_s must be >= retry_base_delay_s")
         if self.env == "prod" and self.llm_provider != "litellm":
             raise ConfigError(f"llm_provider={self.llm_provider!r} is not allowed when env='prod'")
+        if self.env == "prod" and self.quota_store == "memory":
+            raise ConfigError("quota_store='memory' is not allowed when env='prod'")
+        if self.env == "prod" and self.usage_store == "memory":
+            raise ConfigError("usage_store='memory' is not allowed when env='prod'")
         if (
             self.env == "prod"
             and self.db_url.startswith("postgresql")

@@ -165,6 +165,22 @@ usage_counters = sa.Table(
     sa.PrimaryKeyConstraint("tenant_id", "user_id", "day"),
 )
 
+usage_records = sa.Table(
+    "usage_records",
+    metadata,
+    sa.Column("tenant_id", sa.String(64), nullable=False),
+    sa.Column("run_id", sa.String(64), nullable=False),
+    sa.Column("user_id", sa.String(64), nullable=False),
+    sa.Column("model", sa.String(128), nullable=False, server_default=""),
+    sa.Column("provider", sa.String(64), nullable=False, server_default=""),
+    sa.Column("prompt_tokens", sa.Integer, nullable=False, server_default="0"),
+    sa.Column("completion_tokens", sa.Integer, nullable=False, server_default="0"),
+    sa.Column("cost_estimate_usd", sa.Float, nullable=True),
+    sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
+    sa.PrimaryKeyConstraint("tenant_id", "run_id"),
+)
+sa.Index("ix_usage_records_user", usage_records.c.tenant_id, usage_records.c.user_id)
+
 audit_log = sa.Table(
     "audit_log",
     metadata,
@@ -262,6 +278,7 @@ TENANT_TABLES = (
     "memory_facts",
     "tickets",
     "usage_counters",
+    "usage_records",
     "audit_log",
     "agent_runs",
     "run_steps",

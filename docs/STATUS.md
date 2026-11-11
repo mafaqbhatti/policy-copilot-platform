@@ -20,7 +20,7 @@ Single source of truth. Tick a task and commit in the same step.
 - [x] DB engine options (pool size, overflow, recycle, connect timeout, SSL, pooler mode disabling prepared statements in transaction mode) + docs & tests
 - [ ] `cli init-db` (idempotent) + generated `supabase/migrations/0001_init.sql` + DDL match test + embedding_dim mismatch fail-fast + role grant
 - [ ] Data API lockdown (`REVOKE` on `anon`/`authenticated`) + `scripts/check_supabase_security.py` + tests
-- [ ] Wire `SqlQuotaStore` and implement `SqlUsageRecorder` for persistence across restarts (keep in-memory for dev) + tests
+- [x] Wire `SqlQuotaStore` and implement `SqlUsageRecorder` for persistence across restarts (keep in-memory for dev) + tests
 - [ ] Demo safety: `demo_paused` switch, demo quotas, output token cap, short retention, `GET /v1/public/config` + tests
 
 ### M2: Identity and demo data
