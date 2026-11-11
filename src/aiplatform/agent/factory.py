@@ -20,7 +20,7 @@ from aiplatform.agent.executor import ToolExecutor
 from aiplatform.agent.loop import AgentRunner, TurnRecorder
 from aiplatform.agent.store import AgentStore
 from aiplatform.config import Settings
-from aiplatform.db.engine import make_engine
+from aiplatform.db.engine import make_engine_from_settings
 from aiplatform.db.schema import metadata
 from aiplatform.gateway.base import LLMClient
 from aiplatform.guardrails.service import GuardrailService
@@ -51,7 +51,7 @@ class AgentBundle:
 
 
 def build_audit(settings: Settings, engine: Engine | None = None) -> AuditLog:
-    engine = engine or make_engine(settings.db_url)
+    engine = engine or make_engine_from_settings(settings)
     if engine.dialect.name == "sqlite":
         metadata.create_all(engine)
     return AuditLog(engine)
@@ -73,7 +73,7 @@ def build_agent(
     metrics: Metrics | None = None,
     obs: Observability | None = None,
 ) -> AgentBundle:
-    engine = engine or make_engine(settings.db_url)
+    engine = engine or make_engine_from_settings(settings)
     if engine.dialect.name == "sqlite":
         metadata.create_all(engine)
     audit = audit or AuditLog(engine)
@@ -95,7 +95,11 @@ def build_agent(
             )
         else:
             backend = LocalTicketBackend(
-                TicketService(engine if not settings.tickets_db_url else make_engine(tickets_url))
+                TicketService(
+                    engine
+                    if not settings.tickets_db_url
+                    else make_engine_from_settings(settings, url=tickets_url)
+                )
             )
         for manifest in load_manifests(settings.tools_manifest_path):
             registry.register(manifest, backend)

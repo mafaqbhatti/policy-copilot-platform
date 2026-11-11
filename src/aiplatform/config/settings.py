@@ -32,6 +32,14 @@ class Settings(BaseSettings):
     db_url: str = Field(
         default="sqlite:///./data/aiplatform.sqlite3", repr=False
     )  # may hold a password
+    db_pooler_mode: Literal["direct", "session", "transaction"] = "direct"
+    db_pool_size: int = Field(default=5, ge=1, le=100)
+    db_max_overflow: int = Field(default=5, ge=0, le=100)
+    db_pool_recycle_s: int = Field(default=1800, ge=30)
+    db_connect_timeout_s: int = Field(default=10, ge=1, le=120)
+    db_sslmode: Literal["disable", "allow", "prefer", "require", "verify-ca", "verify-full"] = (
+        "prefer"
+    )
 
     llm_provider: Literal["fake", "demo", "litellm"] = "fake"
     model_fast: str = "fake-fast"
@@ -220,6 +228,15 @@ class Settings(BaseSettings):
             raise ConfigError("retry_max_delay_s must be >= retry_base_delay_s")
         if self.env == "prod" and self.llm_provider != "litellm":
             raise ConfigError(f"llm_provider={self.llm_provider!r} is not allowed when env='prod'")
+        if (
+            self.env == "prod"
+            and self.db_url.startswith("postgresql")
+            and self.db_sslmode in {"disable", "allow", "prefer"}
+        ):
+            raise ConfigError(
+                "db_sslmode must be 'require', 'verify-ca', or 'verify-full' "
+                "for PostgreSQL when env='prod'"
+            )
         for origin in self.parsed_cors_origins():
             if origin == "*":
                 if self.env == "prod":

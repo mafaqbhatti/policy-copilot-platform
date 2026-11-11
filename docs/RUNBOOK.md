@@ -11,6 +11,17 @@ Keycloak, Grafana and live-provider steps are UNVERIFIED.
 | Production-like database | set `AIPLATFORM_DB_URL=postgresql+psycopg://...`; the schema and row level security are created on first start (a role that can create schemas/extensions is needed once; the app then runs as `aiplatform_app`). pgvector must be installed for vector search (UNVERIFIED; without it the Postgres adapter falls back to computing similarity in Python) |
 | Containers (UNVERIFIED) | `docker compose up --build`; add `--profile oidc` for Keycloak. Compose file passed `docker compose config`; no images were built (no Docker daemon in the sandbox) |
 
+### PostgreSQL connection pooler modes (Render + Supabase)
+`AIPLATFORM_DB_POOLER_MODE` configures how SQLAlchemy + psycopg3 connect:
+
+| Mode | Typical port | Prepared statements | When to use |
+|---|---|---|---|
+| `direct` | 5432 (direct host) | Enabled (`prepare_threshold=5`) | Local Postgres, migrations (`init-db`), and `seed-demo` (note: Supabase direct connections are IPv6-only on free tier unless IPv4 add-on is enabled). |
+| `session` | 5432 (Supavisor session pooler) | Enabled | Low-concurrency IPv4 workloads where each pooled client holds one backend session. |
+| `transaction` | 6543 (Supavisor transaction pooler) | Disabled (`prepare_threshold=None`) | **Recommended for Render web service -> Supabase**: IPv4-compatible, supports connection multiplexing, and safe with `SET LOCAL ROLE aiplatform_app` + `set_config('app.tenant_id', ..., true)` because both are transaction-scoped. |
+
+Set `AIPLATFORM_DB_SSLMODE=require` (enforced by startup validation for Postgres in `env=prod`), `AIPLATFORM_DB_POOL_SIZE=5`, `AIPLATFORM_DB_MAX_OVERFLOW=5`, `AIPLATFORM_DB_POOL_RECYCLE_S=1800`, and `AIPLATFORM_DB_CONNECT_TIMEOUT_S=10`. Live Supavisor transaction-mode pooling is UNVERIFIED until run against a real Supabase project (see `docs/LIVE_VERIFICATION.md`).
+
 ### Going to production, checklist
 1. `AIPLATFORM_ENV=prod`. The app then refuses dev header auth, the fake and demo providers, and placeholder model ids.
 2. `AIPLATFORM_AUTH_MODE=oidc` with `AIPLATFORM_OIDC_ISSUER`, `..._AUDIENCE`, `..._JWKS_URL`; map your IdP roles with `AIPLATFORM_OIDC_ROLE_MAP` (JSON). The token must carry the tenant (`tenant_id`) and role (`roles`) claims, or change `AIPLATFORM_OIDC_TENANT_CLAIM` / `..._ROLES_CLAIM`.

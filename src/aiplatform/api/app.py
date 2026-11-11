@@ -29,7 +29,7 @@ from aiplatform.api.stream_route import router as stream_router
 from aiplatform.auth.factory import build_authenticator
 from aiplatform.cache.factory import CacheBundle, build_cache
 from aiplatform.config import Settings, get_settings
-from aiplatform.db.engine import make_engine
+from aiplatform.db.engine import make_engine_from_settings
 from aiplatform.gateway.base import LLMClient
 from aiplatform.gateway.factory import build_resilient_client, load_price_table
 from aiplatform.guardrails.base import AllowAllGuard, OutputGuard
@@ -105,8 +105,10 @@ def create_app(
     observability = obs or Observability()
     runs = run_store or InMemoryRunStore()
     usage_recorder = usage or InMemoryUsageRecorder()
+    db_engine = make_engine_from_settings(settings)
+    app.state.db_engine = db_engine
     if memory is None and settings.memory_enabled:
-        memory = build_memory(settings, llm_client)
+        memory = build_memory(settings, llm_client, engine=db_engine)
     app.state.memory = memory
     limits = limits or build_limits(settings)
     app.state.limits = limits
@@ -178,7 +180,7 @@ def create_app(
         sink=memory,
         limits=limits,
     )
-    audit = agent.audit if agent is not None else build_audit(settings)
+    audit = agent.audit if agent is not None else build_audit(settings, engine=db_engine)
     if guardrails is None and settings.guardrails_enabled:
         guardrails = GuardrailService(
             GuardrailPolicyProvider.from_file(settings.guardrails_path), audit
@@ -202,6 +204,7 @@ def create_app(
             llm_client,
             usage_recorder,
             policy,
+            engine=db_engine,
             limits=limits,
             record_turn=memory.record if memory is not None else None,
             audit=audit,
@@ -211,8 +214,7 @@ def create_app(
         )
     app.state.agent = agent
     app.state.audit = audit
-    app.state.db_engine = make_engine(settings.db_url)
-    app.state.retention = retention or RetentionService(app.state.db_engine, memory, limits.quota)
+    app.state.retention = retention or RetentionService(db_engine, memory, limits.quota)
     app.state.ingest = (
         IngestService(
             knowledge,

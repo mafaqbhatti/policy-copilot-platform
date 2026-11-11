@@ -42,6 +42,7 @@ The semantic cache is in-memory and per process. A shared version needs vector s
 `AIPLATFORM_ROUTER_CHEAPER_TIERS` stays false until routing quality is measured with real models. The router eval uses self-written expectations and only checks the rules, not answer quality at each tier.
 
 ## VERIFY markers
+- src/aiplatform/db/engine.py: Supavisor transaction pooling (`prepare_threshold=None`) with `SET LOCAL ROLE aiplatform_app` + `set_config('app.tenant_id', ..., true)` on live Supabase
 - src/aiplatform/db/postgres_ddl.py: pgvector column dimension and HNSW index creation
 - src/aiplatform/retrieval/postgres_repo.py: `<=>` cosine search and JSON-to-vector cast
 - src/aiplatform/gateway/litellm_adapter.py: Retry-After header location on litellm exceptions

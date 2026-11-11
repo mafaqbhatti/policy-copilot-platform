@@ -6,7 +6,7 @@ import sqlalchemy as sa
 from sqlalchemy.engine import Engine
 
 from aiplatform.config import Settings
-from aiplatform.db.engine import make_engine
+from aiplatform.db.engine import make_engine_from_settings
 from aiplatform.db.schema import metadata
 from aiplatform.gateway.base import LLMClient
 from aiplatform.memory.conversations import ConversationStore
@@ -20,7 +20,7 @@ from aiplatform.memory.tokens import ApproxTokenCounter
 def build_memory(
     settings: Settings, llm: LLMClient, *, engine: Engine | None = None
 ) -> MemoryService:
-    engine = engine or make_engine(settings.db_url)
+    engine = engine or make_engine_from_settings(settings)
     if engine.dialect.name == "sqlite":
         metadata.create_all(engine)
     else:

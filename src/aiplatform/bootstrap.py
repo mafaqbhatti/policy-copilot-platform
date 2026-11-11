@@ -11,13 +11,13 @@ from fastapi import FastAPI
 
 from aiplatform.api.app import create_app
 from aiplatform.config import Settings, get_settings
-from aiplatform.db.engine import make_engine
+from aiplatform.db.engine import make_engine_from_settings
 from aiplatform.db.schema import metadata
 from aiplatform.retrieval.base import KnowledgeRepository
 
 
 def build_knowledge(settings: Settings) -> KnowledgeRepository:
-    engine = make_engine(settings.db_url)
+    engine = make_engine_from_settings(settings)
     if engine.dialect.name == "sqlite":
         from aiplatform.retrieval.sqlite_repo import SqliteKnowledgeRepository
 

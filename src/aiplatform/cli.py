@@ -15,7 +15,7 @@ from sqlalchemy.exc import IntegrityError
 
 from aiplatform.bootstrap import build_knowledge
 from aiplatform.config import Settings, get_settings
-from aiplatform.db.engine import make_engine
+from aiplatform.db.engine import make_engine_from_settings
 from aiplatform.db.schema import metadata
 from aiplatform.gateway.factory import build_llm_client
 from aiplatform.retrieval.connector import ConnectorError, LocalFolderConnector
@@ -56,7 +56,7 @@ def _print_report(tenant: str, report: IngestReport) -> None:
 async def seed_demo(settings: Settings, corpus: Path) -> None:
     report = await ingest_folder(settings, DEMO_TENANT, corpus)
     _print_report(DEMO_TENANT, report)
-    engine = make_engine(settings.db_url)
+    engine = make_engine_from_settings(settings)
     if engine.dialect.name == "sqlite":
         metadata.create_all(engine)
     tickets = TicketService(engine)
