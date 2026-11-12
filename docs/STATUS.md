@@ -3,7 +3,7 @@
 Single source of truth. Tick a task and commit in the same step.
 
 - Current milestone: Live deployment — M1 (Backend hardening)
-- Next action: M1.5 Data API lockdown verification script (`scripts/check_supabase_security.py`)
+- Next action: M1.7 Demo safety (`demo_paused`, output token cap, `GET /v1/public/config`)
 
 ## Live deployment
 
@@ -19,7 +19,7 @@ Single source of truth. Tick a task and commit in the same step.
 - [x] Proxy-aware headers (trusted proxy only), security headers, request-size limit + tests
 - [x] DB engine options (pool size, overflow, recycle, connect timeout, SSL, pooler mode disabling prepared statements in transaction mode) + docs & tests
 - [x] `cli init-db` (idempotent) + generated `supabase/migrations/0001_init.sql` + DDL match test + embedding_dim mismatch fail-fast + role grant
-- [ ] Data API lockdown (`REVOKE` on `anon`/`authenticated`) + `scripts/check_supabase_security.py` + tests
+- [x] Data API lockdown (`REVOKE` on `anon`/`authenticated`) + `scripts/check_supabase_security.py` + tests
 - [x] Wire `SqlQuotaStore` and implement `SqlUsageRecorder` for persistence across restarts (keep in-memory for dev) + tests
 - [ ] Demo safety: `demo_paused` switch, demo quotas, output token cap, short retention, `GET /v1/public/config` + tests
 
