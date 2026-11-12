@@ -16,7 +16,13 @@ import sqlalchemy as sa
 from sqlalchemy.engine import Connection, Engine
 
 from aiplatform.db.engine import make_engine
-from aiplatform.db.postgres_ddl import APP_ROLE, create_postgres_schema, detect_pgvector
+from aiplatform.db.postgres_ddl import (
+    APP_ROLE,
+    create_postgres_schema,
+    detect_pgvector,
+    verify_embedding_dim,
+    verify_embedding_vector_dim,
+)
 from aiplatform.retrieval.bm25 import tokenize
 from aiplatform.retrieval.sql_repo import SqlKnowledgeRepository, row_to_chunk
 from aiplatform.retrieval.sqlite_repo import cosine
@@ -49,6 +55,7 @@ class PostgresKnowledgeRepository(SqlKnowledgeRepository):
                 engine, embedding_dim=embedding_dim, use_pgvector=use_pgvector, schema=schema
             )
         if use_pgvector:
+            verify_embedding_dim(engine, embedding_dim)
             self.vector_backend = "pgvector"
 
     # ---- testing helper ---------------------------------------------------------
@@ -101,6 +108,7 @@ class PostgresKnowledgeRepository(SqlKnowledgeRepository):
         self, access: AccessFilter, query_embedding: Sequence[float], k: int
     ) -> list[ScoredChunk]:
         if self.vector_backend == "pgvector":
+            verify_embedding_vector_dim(query_embedding, self.embedding_dim)
             return await self._search_pgvector(access, query_embedding, k)
 
         def work(conn: Connection) -> list[ScoredChunk]:

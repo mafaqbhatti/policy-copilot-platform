@@ -16,6 +16,11 @@ from sqlalchemy.exc import IntegrityError
 from aiplatform.bootstrap import build_knowledge
 from aiplatform.config import Settings, get_settings
 from aiplatform.db.engine import make_engine_from_settings
+from aiplatform.db.postgres_ddl import (
+    create_postgres_schema,
+    detect_pgvector,
+    render_postgres_ddl,
+)
 from aiplatform.db.schema import metadata
 from aiplatform.gateway.factory import build_llm_client
 from aiplatform.retrieval.connector import ConnectorError, LocalFolderConnector
@@ -53,6 +58,35 @@ def _print_report(tenant: str, report: IngestReport) -> None:
     )
 
 
+def init_db(settings: Settings, *, emit_sql: Path | None = None) -> str:
+    """Idempotently initialize the database schema (or emit Postgres migration SQL)."""
+    if emit_sql is not None:
+        sql = render_postgres_ddl(embedding_dim=settings.embedding_dim, use_pgvector=True)
+        emit_sql.parent.mkdir(parents=True, exist_ok=True)
+        emit_sql.write_text(sql, encoding="utf-8", newline="\n")
+        return f"wrote {emit_sql} (embedding_dim={settings.embedding_dim})"
+
+    engine = make_engine_from_settings(settings)
+    try:
+        if engine.dialect.name == "sqlite":
+            metadata.create_all(engine)
+            return "initialized sqlite schema"
+        if engine.dialect.name == "postgresql":
+            use_pgvector = detect_pgvector(engine)
+            create_postgres_schema(
+                engine,
+                embedding_dim=settings.embedding_dim,
+                use_pgvector=use_pgvector,
+            )
+            return (
+                f"initialized postgresql schema "
+                f"(pgvector={use_pgvector}, embedding_dim={settings.embedding_dim})"
+            )
+        raise ValueError(f"unsupported database dialect: {engine.dialect.name}")
+    finally:
+        engine.dispose()
+
+
 async def seed_demo(settings: Settings, corpus: Path) -> None:
     report = await ingest_folder(settings, DEMO_TENANT, corpus)
     _print_report(DEMO_TENANT, report)
@@ -78,6 +112,13 @@ def main(argv: list[str] | None = None) -> int:
     ing.add_argument("--tenant", required=True)
     seed = sub.add_parser("seed-demo", help="load the sample corpus and tickets for tenant acme")
     seed.add_argument("--corpus", type=Path, default=Path("evals/corpus"))
+    init = sub.add_parser("init-db", help="idempotently initialize the database schema")
+    init.add_argument(
+        "--emit-sql",
+        type=Path,
+        default=None,
+        help="write PostgreSQL migration SQL to this path instead of connecting to DB",
+    )
     args = parser.parse_args(argv)
     settings = get_settings()
     try:
@@ -85,6 +126,8 @@ def main(argv: list[str] | None = None) -> int:
             _print_report(
                 args.tenant, asyncio.run(ingest_folder(settings, args.tenant, args.folder))
             )
+        elif args.cmd == "init-db":
+            print(init_db(settings, emit_sql=args.emit_sql))
         else:
             asyncio.run(seed_demo(settings, args.corpus))
     except ConnectorError as exc:
