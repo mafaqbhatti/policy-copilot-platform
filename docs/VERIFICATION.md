@@ -166,3 +166,16 @@ GitHub Actions workflow (`.github/workflows`): UNVERIFIED, never executed.
 | Offline eval gate | VERIFIED | `.venv\Scripts\python.exe -m evals.runner.cli --provider fake` | exit 0; `eval gate passed (0 gate failures, suites: ['leakage', 'prompt', 'rag', 'router', 'safety', 'tools'])` |
 | Repo hygiene (Kai PDF, `.env`, `SECURITY.md`) | VERIFIED | `git status --ignored -s` | `Policy_Copilot_Platform_Engineering_Guide_for_Kai.pdf` and `.env` are untracked and gitignored; `SECURITY.md` added |
 | Docker daemon / local pgvector tests | UNVERIFIED | `docker info` | Docker Desktop daemon not running (`npipe:////./pipe/docker_engine` unavailable); see Q-020 |
+
+### Live Deployment — M1 Backend Hardening
+
+| Claim | Status | Command | Result |
+|---|---|---|---|
+| CORS explicit allow-list, no cookies, prod rejects `*` and `http://` | VERIFIED | `.venv\Scripts\python.exe -m pytest tests/integration/test_cors.py -q` | 8 passed |
+| Proxy headers (trusted hosts only), security headers + HSTS in prod, `/docs` readable, `/metrics` protected, request body size limit (Content-Length + chunked) | VERIFIED | `.venv\Scripts\python.exe -m pytest tests/integration/test_security_middleware.py tests/integration/test_metrics_api.py -q` | 13 passed |
+| DB engine options (`pool_size`, `max_overflow`, `pool_recycle`, `connect_timeout`, `sslmode`, `prepare_threshold=None` in transaction mode) | VERIFIED (unit/kwargs); live Supavisor UNVERIFIED | `.venv\Scripts\python.exe -m pytest tests/unit/test_db_engine.py -q` | 4 passed |
+| `cli init-db` idempotent on SQLite, `supabase/migrations/0001_init.sql` matches `render_postgres_ddl()`, role grants, `embedding_dim` mismatch fails loudly | VERIFIED (SQLite + DDL parity + unit); live Postgres/pgvector UNVERIFIED | `.venv\Scripts\python.exe -m pytest tests/unit/test_init_db_and_ddl.py -q` | 5 passed |
+| Data API lockdown SQL revokes (`anon`, `authenticated`) and `scripts/check_supabase_security.py` verifier | VERIFIED (SQL check + mocked HTTP transport); live Supabase UNVERIFIED | `.venv\Scripts\python.exe -m pytest tests/security/test_supabase_security_check.py -q` | 3 passed |
+| Persistent `SqlQuotaStore` and `SqlUsageRecorder` survive app restart; prod refuses in-memory stores | VERIFIED (SQLite) | `.venv\Scripts\python.exe -m pytest tests/contract/test_persistent_limits_usage.py -q` | 3 passed |
+| Demo safety (`demo_paused` 503 maintenance switch, `max_output_tokens`, `GET /v1/public/config`) | VERIFIED | `.venv\Scripts\python.exe -m pytest tests/integration/test_demo_safety.py -q` | 3 passed |
+| Full M1 suite + offline eval gate | VERIFIED | `ruff check`, `ruff format --check`, `.venv\Scripts\python.exe -m pytest -q`, `.venv\Scripts\python.exe -m evals.runner.cli --provider fake` | 636 passed, 60 skipped, 4 deselected; ruff clean; eval gate passed |
