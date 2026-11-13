@@ -24,7 +24,12 @@ from aiplatform.api.health import router as health_router
 from aiplatform.api.memory_routes import router as memory_router
 from aiplatform.api.metrics_route import MetricsMiddleware
 from aiplatform.api.metrics_route import router as metrics_router
-from aiplatform.api.security_mw import RequestSizeLimitMiddleware, SecurityHeadersMiddleware
+from aiplatform.api.public_routes import router as public_router
+from aiplatform.api.security_mw import (
+    DemoPauseMiddleware,
+    RequestSizeLimitMiddleware,
+    SecurityHeadersMiddleware,
+)
 from aiplatform.api.stream_route import router as stream_router
 from aiplatform.auth.factory import build_authenticator
 from aiplatform.cache.factory import CacheBundle, build_cache
@@ -124,6 +129,7 @@ def create_app(
         resilience_stats.listeners.append(observability.metrics.on_resilience)
     app.state.resilience_stats = resilience_stats
     app.add_middleware(MetricsMiddleware, obs=observability)
+    app.add_middleware(DemoPauseMiddleware, paused=settings.demo_paused)
     app.add_middleware(RequestSizeLimitMiddleware, max_bytes=settings.max_request_body_bytes)
     app.add_middleware(SecurityHeadersMiddleware, env=settings.env)
     cors_origins = settings.parsed_cors_origins()
@@ -240,6 +246,7 @@ def create_app(
         return FileResponse(STATIC_DIR / "index.html")
 
     app.include_router(health_router)
+    app.include_router(public_router)
     app.include_router(metrics_router)
     app.include_router(chat_router)
     app.include_router(stream_router)

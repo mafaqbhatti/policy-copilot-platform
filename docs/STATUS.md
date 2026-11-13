@@ -2,8 +2,8 @@
 
 Single source of truth. Tick a task and commit in the same step.
 
-- Current milestone: Live deployment — M1 (Backend hardening)
-- Next action: M1.7 Demo safety (`demo_paused`, output token cap, `GET /v1/public/config`)
+- Current milestone: Live deployment — M2 (Identity and demo data)
+- Next action: M2.1 Supabase Auth hook migration (`supabase/migrations/0002_auth_hook.sql`) and OIDC docs
 
 ## Live deployment
 
@@ -21,7 +21,7 @@ Single source of truth. Tick a task and commit in the same step.
 - [x] `cli init-db` (idempotent) + generated `supabase/migrations/0001_init.sql` + DDL match test + embedding_dim mismatch fail-fast + role grant
 - [x] Data API lockdown (`REVOKE` on `anon`/`authenticated`) + `scripts/check_supabase_security.py` + tests
 - [x] Wire `SqlQuotaStore` and implement `SqlUsageRecorder` for persistence across restarts (keep in-memory for dev) + tests
-- [ ] Demo safety: `demo_paused` switch, demo quotas, output token cap, short retention, `GET /v1/public/config` + tests
+- [x] Demo safety: `demo_paused` switch, demo quotas, output token cap, short retention, `GET /v1/public/config` + tests
 
 ### M2: Identity and demo data
 - [ ] `supabase/migrations/0002_auth_hook.sql` (`profiles` table + custom access-token hook) + OIDC config & docs

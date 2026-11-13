@@ -129,15 +129,55 @@ class RequestSizeLimitMiddleware:
                 await _send_json_error(send, 413, b'{"detail":"request body too large"}')
 
 
-async def _send_json_error(send: Send, status: int, body: bytes) -> None:
+async def _send_json_error(
+    send: Send, status: int, body: bytes, extra_headers: list[tuple[bytes, bytes]] | None = None
+) -> None:
+    headers = [
+        (b"content-type", b"application/json"),
+        (b"content-length", str(len(body)).encode("ascii")),
+    ]
+    if extra_headers:
+        headers.extend(extra_headers)
     await send(
         {
             "type": "http.response.start",
             "status": status,
-            "headers": [
-                (b"content-type", b"application/json"),
-                (b"content-length", str(len(body)).encode("ascii")),
-            ],
+            "headers": headers,
         }
     )
     await send({"type": "http.response.body", "body": body})
+
+
+_DEMO_PAUSED_PREFIXES = (
+    "/v1/chat",
+    "/v1/agent",
+    "/v1/approvals",
+    "/v1/memory",
+    "/v1/conversations",
+)
+_DEMO_PAUSED_BODY = (
+    b'{"detail":"The public demo is temporarily paused for maintenance.","code":"demo_paused"}'
+)
+
+
+class DemoPauseMiddleware:
+    """When `demo_paused` is enabled, return HTTP 503 maintenance JSON for interactive routes."""
+
+    def __init__(self, app: ASGIApp, *, paused: bool) -> None:
+        self.app = app
+        self.paused = paused
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if not self.paused or scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        path = str(scope.get("path", ""))
+        if any(path == p or path.startswith(p + "/") for p in _DEMO_PAUSED_PREFIXES):
+            await _send_json_error(
+                send,
+                503,
+                _DEMO_PAUSED_BODY,
+                extra_headers=[(b"retry-after", b"300")],
+            )
+            return
+        await self.app(scope, receive, send)

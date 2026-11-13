@@ -141,6 +141,7 @@ async def chat(
     )
     params = ChatParams(
         model=decision.model if decision else settings.model_for_tier("standard"),
+        max_tokens=settings.max_output_tokens,
         timeout_s=settings.llm_timeout_s,
         request_id=ctx.trace_id,
     )

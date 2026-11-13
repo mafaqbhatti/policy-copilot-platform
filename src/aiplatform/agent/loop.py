@@ -71,6 +71,7 @@ class AgentRunner:
         model: str,
         max_steps: int = 6,
         llm_timeout_s: float = 30.0,
+        max_output_tokens: int | None = None,
         limits: LimitsService | None = None,
         record_turn: TurnRecorder | None = None,
         guardrails: GuardrailService | None = None,
@@ -90,6 +91,7 @@ class AgentRunner:
         self._model = model
         self._max_steps = max_steps
         self._timeout_s = llm_timeout_s
+        self._max_output_tokens = max_output_tokens
         self._limits = limits
         self._record_turn = record_turn
 
@@ -245,6 +247,7 @@ class AgentRunner:
                             run.messages,
                             params=ChatParams(
                                 model=self._model,
+                                max_tokens=self._max_output_tokens,
                                 timeout_s=self._timeout_s,
                                 request_id=run.trace_id,
                             ),

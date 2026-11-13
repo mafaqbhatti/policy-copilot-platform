@@ -161,6 +161,7 @@ class FakeLLMProvider:
                 "tools": [t.name for t in tools or []],
                 "stream": stream,
                 "model": params.model,
+                "max_tokens": params.max_tokens,
                 "request_id": request_id,
             }
         )

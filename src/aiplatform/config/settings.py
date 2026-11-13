@@ -76,6 +76,16 @@ class Settings(BaseSettings):
     tenant_prompt_dir: Path | None = None
 
     max_input_chars: int = Field(default=8000, gt=0)
+    max_output_tokens: int | None = Field(default=None, ge=16, le=8192)
+
+    # Demo safety & public portfolio disclosure
+    demo_mode: bool = False
+    demo_paused: bool = False
+    demo_tenant_id: str = "acme"
+    demo_notice: str = (
+        "Synthetic demo data only. Do not submit personal, confidential, "
+        "or real company information."
+    )
 
     # Ingestion (layer 03)
     chunk_size_chars: int = Field(default=800, ge=50)

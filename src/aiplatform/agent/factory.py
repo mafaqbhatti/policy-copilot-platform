@@ -131,6 +131,7 @@ def build_agent(
         model=settings.model_for_tier("standard"),
         max_steps=settings.agent_max_steps,
         llm_timeout_s=settings.llm_timeout_s,
+        max_output_tokens=settings.max_output_tokens,
         limits=limits,
         record_turn=record_turn,
         metrics=metrics,
