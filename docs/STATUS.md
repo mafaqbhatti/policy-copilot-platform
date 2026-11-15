@@ -3,7 +3,7 @@
 Single source of truth. Tick a task and commit in the same step.
 
 - Current milestone: Live deployment — M2 (Identity and demo data)
-- Next action: M2.3 `scripts/seed_supabase_demo.py` for 4 demo personas + probe user
+- Next action: M2.4 Idempotent `cli seed-demo` for Postgres + `POST /v1/admin/demo/reset`
 
 ## Live deployment
 
@@ -26,7 +26,7 @@ Single source of truth. Tick a task and commit in the same step.
 ### M2: Identity and demo data
 - [x] `supabase/migrations/0002_auth_hook.sql` (`profiles` table + custom access-token hook) + OIDC config & docs
 - [x] Supabase-shaped JWT tests (locally generated asymmetric keys, issuer/audience/claims)
-- [ ] `scripts/seed_supabase_demo.py` (idempotent, local, 4 personas + probe user, reads service-role key from env) + tests
+- [x] `scripts/seed_supabase_demo.py` (idempotent, local, 4 personas + probe user, reads service-role key from env) + tests
 - [ ] Idempotent `cli seed-demo` for Postgres + admin-only `POST /v1/admin/demo/reset` scoped to demo tenant + tests
 
 ### M3: Real model path and measured metrics
