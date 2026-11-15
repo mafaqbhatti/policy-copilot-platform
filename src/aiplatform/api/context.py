@@ -21,6 +21,7 @@ class RequestContext(BaseModel):
     user_id: str
     roles: frozenset[str] = Field(default_factory=frozenset)
     trace_id: str
+    is_probe: bool = False
 
 
 class Authenticator(Protocol):
@@ -46,6 +47,7 @@ class DevHeaderAuthenticator:
             user_id=user,
             roles=roles,
             trace_id=supplied if _ID.match(supplied) else uuid.uuid4().hex,
+            is_probe="probe" in roles,
         )
 
 

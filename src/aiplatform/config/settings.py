@@ -122,6 +122,7 @@ class Settings(BaseSettings):
     oidc_algorithms: tuple[str, ...] = ("RS256", "ES256")
     oidc_tenant_claim: str = "tenant_id"
     oidc_roles_claim: str = "roles"
+    oidc_probe_claim: str = "is_probe"
     oidc_role_map: dict[str, str] | None = None  # external role -> platform role; None = as is
     oidc_leeway_s: int = Field(default=30, ge=0, le=300)
     oidc_max_token_lifetime_s: int = Field(default=86400, ge=60)

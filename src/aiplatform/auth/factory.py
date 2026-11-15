@@ -20,6 +20,7 @@ def build_authenticator(settings: Settings) -> Authenticator:
             algorithms=settings.oidc_algorithms,
             tenant_claim=settings.oidc_tenant_claim,
             roles_claim=settings.oidc_roles_claim,
+            probe_claim=settings.oidc_probe_claim,
             role_map=settings.oidc_role_map,
             leeway_s=settings.oidc_leeway_s,
             max_lifetime_s=settings.oidc_max_token_lifetime_s,

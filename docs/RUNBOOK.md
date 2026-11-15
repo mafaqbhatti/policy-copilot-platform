@@ -31,6 +31,20 @@ Set `AIPLATFORM_DB_SSLMODE=require` (enforced by startup validation for Postgres
 6. Put TLS and a request-size limit in front (reverse proxy); the app does not terminate TLS.
 7. Run `make eval` with your own corpus and questions before and after every prompt, model or guardrail change.
 
+### Switching to Supabase Auth (UNVERIFIED live)
+1. Apply `supabase/migrations/0001_init.sql` and `supabase/migrations/0002_auth_hook.sql`.
+2. In Supabase Dashboard -> **Authentication -> Settings -> JWT Keys**, switch the project to asymmetric signing keys (`ES256` or `RS256`). The platform intentionally rejects legacy `HS256` shared-secret tokens to prevent algorithm-confusion attacks.
+3. In Supabase Dashboard -> **Authentication -> Hooks**, enable the **Customize Access Token (JWT) Claims** hook pointing at `public.custom_access_token_hook`.
+4. Disable public sign-ups in **Authentication -> Providers -> Email** (demo users are provisioned by `scripts/seed_supabase_demo.py`).
+5. Configure the API with:
+   - `AIPLATFORM_AUTH_MODE=oidc`
+   - `AIPLATFORM_OIDC_ISSUER=https://<project-ref>.supabase.co/auth/v1`
+   - `AIPLATFORM_OIDC_AUDIENCE=authenticated`
+   - `AIPLATFORM_OIDC_JWKS_URL=https://<project-ref>.supabase.co/auth/v1/.well-known/jwks.json`
+   - `AIPLATFORM_OIDC_TENANT_CLAIM=app_metadata.tenant_id` (or top-level `tenant_id`)
+   - `AIPLATFORM_OIDC_ROLES_CLAIM=app_metadata.roles` (or top-level `roles`)
+   - `AIPLATFORM_OIDC_PROBE_CLAIM=app_metadata.is_probe` (or top-level `is_probe`)
+
 ### Switching to Keycloak (UNVERIFIED)
 `docker compose --profile oidc up`, then give the `api` service these variables: `AIPLATFORM_AUTH_MODE=oidc`,
 `AIPLATFORM_OIDC_ISSUER=http://localhost:8080/realms/aiplatform` (must equal the token's `iss`),

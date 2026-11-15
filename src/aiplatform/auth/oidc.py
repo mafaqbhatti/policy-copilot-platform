@@ -54,6 +54,7 @@ class OidcAuthenticator:
         algorithms: tuple[str, ...] = ("RS256", "ES256"),
         tenant_claim: str = "tenant_id",
         roles_claim: str = "roles",
+        probe_claim: str = "is_probe",
         role_map: Mapping[str, str] | None = None,
         leeway_s: int = 30,
         max_lifetime_s: int = 86400,
@@ -69,6 +70,7 @@ class OidcAuthenticator:
         self._algorithms = algorithms
         self._tenant_claim = tenant_claim
         self._roles_claim = roles_claim
+        self._probe_claim = probe_claim
         self._role_map = dict(role_map) if role_map else None
         self._leeway_s = leeway_s
         self._max_lifetime_s = max_lifetime_s
@@ -128,8 +130,14 @@ class OidcAuthenticator:
             mapped = self._role_map.get(r) if self._role_map is not None else r
             if mapped and _ROLE.match(mapped):
                 roles.add(mapped)  # unmapped external roles are dropped (deny by default)
+        probe_val = _dig(claims, self._probe_claim)
+        is_probe = probe_val is True or "probe" in roles
         return RequestContext(
-            tenant_id=tenant, user_id=user, roles=frozenset(roles), trace_id=trace_id
+            tenant_id=tenant,
+            user_id=user,
+            roles=frozenset(roles),
+            trace_id=trace_id,
+            is_probe=is_probe,
         )
 
     # ---- Authenticator interface -------------------------------------------------
