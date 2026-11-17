@@ -3,7 +3,7 @@
 Single source of truth. Tick a task and commit in the same step.
 
 - Current milestone: Live deployment — M3 (Real model path and measured metrics)
-- Next action: M3.2 `make eval-live` target writing `evals/reports/live/<date>.json`
+- Next action: M3.3 `request_metrics` table + bounded async writer with drop counter
 
 ## Live deployment
 
@@ -31,7 +31,7 @@ Single source of truth. Tick a task and commit in the same step.
 
 ### M3: Real model path and measured metrics
 - [x] LiteLLM wiring for 3 chat tiers, fallbacks, embeddings + price-table template with placeholders
-- [ ] `make eval-live` target writing `evals/reports/live/<date>.json` (unexecuted live; tested against fake)
+- [x] `make eval-live` target writing `evals/reports/live/<date>.json` (unexecuted live; tested against fake)
 - [ ] `request_metrics` table + bounded async writer (drops under overload, counts drops) + persona-derived traffic source
 - [ ] `GET /v1/public/stats` (no auth, rate limited, ~60s cache, 24h & 7d windows, sample sizes, empty state, no PII) + tests
 - [ ] `GET /v1/public/evals` (serves committed live eval reports + negative-control results) + tests

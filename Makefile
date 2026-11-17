@@ -1,4 +1,4 @@
-.PHONY: install lint type test check eval run zip verify-zip
+.PHONY: install lint type test check eval eval-live run zip verify-zip
 
 VENV ?= .venv
 BIN := $(VENV)/bin
@@ -20,6 +20,9 @@ check: lint type test
 
 eval:
 	$(BIN)/python -m evals.runner.cli --provider fake
+
+eval-live:
+	$(BIN)/python -m evals.runner.cli --provider litellm --live-report --include-sweep
 
 run:
 	$(BIN)/python -m aiplatform.cli seed-demo

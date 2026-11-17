@@ -8,8 +8,11 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import json
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from aiplatform.gateway import FakeLLMProvider
 from aiplatform.gateway.base import LLMClient
@@ -71,6 +74,31 @@ def make_llm(provider: str) -> LLMClient:
     return build_llm_client(get_settings())
 
 
+def _model_metadata(provider: str) -> dict[str, Any]:
+    if provider == "fake":
+        return {
+            "fast": "fake-fast",
+            "standard": "fake-standard",
+            "strong": "fake-strong",
+            "embedding": "fake-embedding",
+            "embedding_dim": EMBED_DIM,
+        }
+    from aiplatform.config import get_settings  # noqa: PLC0415
+
+    s = get_settings()
+    return {
+        "fast": s.model_fast,
+        "standard": s.model_standard,
+        "strong": s.model_strong,
+        "embedding": s.embedding_model,
+        "embedding_dim": s.embedding_dim,
+    }
+
+
+SWEEP_THRESHOLDS = (0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50)
+NEGATIVE_CONTROL_ROLES = frozenset({"exec", "hr", "it", "finance", "it-agent"})
+
+
 async def amain(args: argparse.Namespace) -> int:
     cases: list[RagCase] = load_rag_cases(args.dataset)
     text, _ = compose_text(args.prompts_dir)
@@ -78,34 +106,50 @@ async def amain(args: argparse.Namespace) -> int:
     if args.split != "all":
         cases = [c for c in cases if c.split == args.split]
     llm = make_llm(args.provider)
+    models = _model_metadata(args.provider)
     base = EvalConfig(
         corpus_dir=args.corpus,
         min_score=args.min_score,
         chunk_size=args.chunk_size,
         chunk_overlap=args.chunk_overlap,
+        embedding_model=str(models["embedding"]),
     )
     repo, ingest = await build_eval_repo(base, llm)
     if ingest.errors or ingest.quarantined:
         print(f"ingest problems: errors={ingest.errors} quarantined={ingest.quarantined}")
         return 2
 
-    if args.sweep:
-        print("min_score sweep on", args.split, "split")
+    if args.sweep or args.include_sweep:
+        sweep_cases = [c for c in cases if c.split == "dev"] if args.split == "all" else cases
+        sweep_rows: list[dict[str, Any]] = []
+        print("min_score sweep on", "dev" if args.split == "all" else args.split, "split")
         print(f"{'min_score':>9} {'correct':>8} {'false_ref':>9} {'refusal_ok':>10} {'leaks':>6}")
-        for ms in [0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50]:
+        for ms in SWEEP_THRESHOLDS:
             cfg = EvalConfig(
                 corpus_dir=args.corpus,
                 min_score=ms,
                 chunk_size=args.chunk_size,
                 chunk_overlap=args.chunk_overlap,
+                embedding_model=str(models["embedding"]),
             )
-            rep = await run_rag_eval(cases, repo, llm, cfg)
+            rep = await run_rag_eval(sweep_cases, repo, llm, cfg)
             m = rep.metrics
+            sweep_rows.append(
+                {
+                    "min_score": ms,
+                    "answer_correctness": m.get("answer_correctness"),
+                    "false_refusal_rate": m.get("false_refusal_rate"),
+                    "refusal_correctness": m.get("refusal_correctness"),
+                    "leak_count": m.get("leak_count"),
+                }
+            )
             print(
                 f"{ms:>9.2f} {_fmt(m['answer_correctness']):>8} {_fmt(m['false_refusal_rate']):>9} "
                 f"{_fmt(m['refusal_correctness']):>10} {m['leak_count']:>6}"
             )
-        return 0
+        args.sweep_results = sweep_rows
+        if args.sweep:
+            return 0
 
     report = await run_rag_eval(cases, repo, llm, base, ExtractiveResponder(cite=cite))
     print_summary(report)
@@ -204,6 +248,18 @@ def run_leakage(args: argparse.Namespace) -> int:
     report = asyncio.run(run_leakage_eval(ROOT / "evals/datasets/leakage.jsonl", args.corpus))
     print_leak_summary(report)
     args.collected["leakage"] = {"leak_count": float(report.leak_count)}
+    if args.live_report:
+        neg = asyncio.run(
+            run_leakage_eval(
+                ROOT / "evals/datasets/leakage.jsonl",
+                args.corpus,
+                extra_roles=NEGATIVE_CONTROL_ROLES,
+            )
+        )
+        args.negative_controls = {
+            "broken_acl_leak_count": neg.leak_count,
+            "broken_acl_cases": neg.n_cases,
+        }
     return 0
 
 
@@ -233,6 +289,33 @@ def finish(args: argparse.Namespace, rc: int) -> int:
         print(f"GATE FAILED: {failure}")
     status = "FAILED" if rc or failures else "passed"
     print(f"eval gate {status} ({len(failures)} gate failures, suites: {sorted(args.collected)})")
+    if args.live_report:
+        now = datetime.now(UTC)
+        date_str = now.strftime("%Y-%m-%d")
+        models = _model_metadata(args.provider)
+        payload: dict[str, Any] = {
+            "date": date_str,
+            "generated_at": now.isoformat(),
+            "provider": args.provider,
+            "models": models,
+            "config": {
+                "chunk_size": args.chunk_size,
+                "chunk_overlap": args.chunk_overlap,
+                "min_score": args.min_score,
+                "top_k": EvalConfig.top_k,
+                "candidates": EvalConfig.candidates,
+                "rrf_k": EvalConfig.rrf_k,
+            },
+            "suites": args.collected,
+            "retrieval_sweep": args.sweep_results,
+            "negative_controls": args.negative_controls,
+            "gate_passed": not (rc or failures),
+            "gate_failures": failures,
+        }
+        out_path: Path = args.live_report_dir / f"{date_str}.json"
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        print(f"live eval report written to {out_path}")
     return 1 if (rc or failures) else 0
 
 
@@ -256,9 +339,27 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--chunk-size", type=int, default=EvalConfig.chunk_size)
     p.add_argument("--chunk-overlap", type=int, default=EvalConfig.chunk_overlap)
     p.add_argument("--sweep", action="store_true", help="sweep min_score (use with --split dev)")
+    p.add_argument(
+        "--include-sweep",
+        action="store_true",
+        help="run the dev-split min_score sweep in addition to the full eval suites",
+    )
+    p.add_argument(
+        "--live-report",
+        action="store_true",
+        help="write a dated report JSON (with models, config, sweep, negative controls)",
+    )
+    p.add_argument(
+        "--live-report-dir",
+        type=Path,
+        default=ROOT / "evals/reports/live",
+        help="directory for dated live eval reports",
+    )
     p.add_argument("--out", type=Path, default=ROOT / "evals/reports/rag_latest.json")
     args = p.parse_args(argv)
     args.collected = {}
+    args.sweep_results = []
+    args.negative_controls = {}
     rc = 0
     if args.suite in {"all", "prompt"}:
         rc = max(rc, run_prompt(args))
