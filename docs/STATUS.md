@@ -3,7 +3,7 @@
 Single source of truth. Tick a task and commit in the same step.
 
 - Current milestone: Live deployment — M3 (Real model path and measured metrics)
-- Next action: M3.1 LiteLLM tier/fallback/embedding wiring + price table template
+- Next action: M3.2 `make eval-live` target writing `evals/reports/live/<date>.json`
 
 ## Live deployment
 
@@ -30,7 +30,7 @@ Single source of truth. Tick a task and commit in the same step.
 - [x] Idempotent `cli seed-demo` for Postgres + admin-only `POST /v1/admin/demo/reset` scoped to demo tenant + tests
 
 ### M3: Real model path and measured metrics
-- [ ] LiteLLM wiring for 3 chat tiers, fallbacks, embeddings + price-table template with placeholders
+- [x] LiteLLM wiring for 3 chat tiers, fallbacks, embeddings + price-table template with placeholders
 - [ ] `make eval-live` target writing `evals/reports/live/<date>.json` (unexecuted live; tested against fake)
 - [ ] `request_metrics` table + bounded async writer (drops under overload, counts drops) + persona-derived traffic source
 - [ ] `GET /v1/public/stats` (no auth, rate limited, ~60s cache, 24h & 7d windows, sample sizes, empty state, no PII) + tests

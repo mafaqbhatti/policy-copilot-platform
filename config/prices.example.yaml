@@ -1,9 +1,45 @@
-# Price table for cost ESTIMATES (USD per 1M tokens). Fill in from your provider's current
-# price list; nothing here is a real price. Keys are the model ids you configure.
+# Price table template for cost ESTIMATES (USD per 1M tokens).
+#
+# IMPORTANT:
+# 1. No model IDs or prices are hardcoded anywhere in this repository.
+# 2. Copy this file to `config/prices.yaml` (or mount it in Render), replace the commented
+#    placeholders with the exact LiteLLM model IDs you set in AIPLATFORM_MODEL_* and current
+#    per-1M-token USD prices from your provider's pricing page, and set:
+#      AIPLATFORM_PRICE_TABLE_PATH=config/prices.yaml
+# 3. Every cost displayed by the API, metrics, or UI is an ESTIMATE, never provider billing data.
+
 prices:
+  # Local dev / test stand-ins (always $0.00):
+  fake-fast:
+    input_per_mtok: 0.0
+    output_per_mtok: 0.0
   fake-standard:
     input_per_mtok: 0.0
     output_per_mtok: 0.0
-  # <your-standard-model-id>:
-  #   input_per_mtok: <fill in>
-  #   output_per_mtok: <fill in>
+  fake-strong:
+    input_per_mtok: 0.0
+    output_per_mtok: 0.0
+  fake-embedding:
+    input_per_mtok: 0.0
+    output_per_mtok: 0.0
+
+  # --- Live provider models (uncomment and fill from your provider's pricing page) ---
+  # "<AIPLATFORM_MODEL_FAST>":
+  #   input_per_mtok: 0.00   # USD per 1M input tokens
+  #   output_per_mtok: 0.00  # USD per 1M output tokens
+  #
+  # "<AIPLATFORM_MODEL_STANDARD>":
+  #   input_per_mtok: 0.00
+  #   output_per_mtok: 0.00
+  #
+  # "<AIPLATFORM_MODEL_STRONG>":
+  #   input_per_mtok: 0.00
+  #   output_per_mtok: 0.00
+  #
+  # "<AIPLATFORM_MODEL_FALLBACK_1>":
+  #   input_per_mtok: 0.00
+  #   output_per_mtok: 0.00
+  #
+  # "<AIPLATFORM_EMBEDDING_MODEL>":
+  #   input_per_mtok: 0.00
+  #   output_per_mtok: 0.00

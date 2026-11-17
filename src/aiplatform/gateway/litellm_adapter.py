@@ -87,8 +87,12 @@ class LiteLLMClient:
 
     name = "litellm"
 
-    def __init__(self, *, price_table: PriceTable | None = None) -> None:
-        self._litellm: Any = importlib.import_module("litellm")
+    def __init__(
+        self, *, price_table: PriceTable | None = None, litellm_module: Any | None = None
+    ) -> None:
+        self._litellm: Any = (
+            litellm_module if litellm_module is not None else importlib.import_module("litellm")
+        )
         self._prices = price_table
 
     # --- error normalization ----------------------------------------------
