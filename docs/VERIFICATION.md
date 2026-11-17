@@ -179,3 +179,11 @@ GitHub Actions workflow (`.github/workflows`): UNVERIFIED, never executed.
 | Persistent `SqlQuotaStore` and `SqlUsageRecorder` survive app restart; prod refuses in-memory stores | VERIFIED (SQLite) | `.venv\Scripts\python.exe -m pytest tests/contract/test_persistent_limits_usage.py -q` | 3 passed |
 | Demo safety (`demo_paused` 503 maintenance switch, `max_output_tokens`, `GET /v1/public/config`) | VERIFIED | `.venv\Scripts\python.exe -m pytest tests/integration/test_demo_safety.py -q` | 3 passed |
 | Full M1 suite + offline eval gate | VERIFIED | `ruff check`, `ruff format --check`, `.venv\Scripts\python.exe -m pytest -q`, `.venv\Scripts\python.exe -m evals.runner.cli --provider fake` | 636 passed, 60 skipped, 4 deselected; ruff clean; eval gate passed |
+
+### Live Deployment — M2 Identity and Demo Data
+
+| Claim | Status | Command | Result |
+|---|---|---|---|
+| `supabase/migrations/0002_auth_hook.sql` (`profiles` table, RLS forced, `anon`/`authenticated` revoked, `custom_access_token_hook`, `supabase_auth_admin` grant) + Supabase-shaped ES256/RS256 OIDC tests (HS256 rejected, missing profile fails closed, `is_probe` from signed JWT) | VERIFIED (locally generated keys); live Supabase Auth hook UNVERIFIED | `.venv\Scripts\python.exe -m pytest tests/security/test_supabase_oidc.py tests/security/test_oidc.py -q` | 37 passed |
+| `scripts/seed_supabase_demo.py` idempotent provisioning of 4 demo personas + 1 probe user | VERIFIED (mocked HTTP transport); live Supabase Admin API UNVERIFIED | `.venv\Scripts\python.exe -m pytest tests/unit/test_seed_supabase_demo.py -q` | 2 passed |
+| Idempotent `cli seed-demo` + admin-only `POST /v1/admin/demo/reset` restricted to demo tenant | VERIFIED (SQLite) | `.venv\Scripts\python.exe -m pytest tests/integration/test_demo_reset.py tests/integration/test_admin_api.py tests/unit/test_policy.py tests/integration/test_bootstrap_demo.py -q` | 43 passed |

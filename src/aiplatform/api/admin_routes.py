@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 
 from aiplatform.api.authz import authorize
 from aiplatform.api.context import RequestContext, current_context
+from aiplatform.db.demo_data import reset_demo_state
 from aiplatform.memory.facts import MAX_FACT_CHARS
 from aiplatform.policy.audit import AuditEntry, AuditLog
 from aiplatform.retrieval.connector import ConnectorError, LocalFolderConnector
@@ -209,3 +210,31 @@ async def add_tenant_fact(body: TenantFactIn, request: Request, ctx: Ctx) -> dic
     )
     await _audit(request, ctx, "admin.memory.write", "tenant-fact", stored=fact is not None)
     return {"stored": fact is not None, "fact_id": fact.fact_id if fact else None}
+
+
+@router.post("/demo/reset")
+async def reset_demo(request: Request, ctx: Ctx) -> dict[str, Any]:
+    """Reset tickets, runs, and approvals back to baseline for the configured demo tenant only."""
+    await authorize(request.app.state, ctx, "admin.demo.reset")
+    demo_tenant: str = request.app.state.settings.demo_tenant_id
+    if ctx.tenant_id != demo_tenant:
+        audit: AuditLog | None = getattr(request.app.state, "audit", None)
+        if audit is not None:
+            await audit.append(
+                tenant_id=ctx.tenant_id,
+                actor_id=ctx.user_id,
+                actor_roles=ctx.roles,
+                action="admin.demo.reset",
+                resource=ctx.tenant_id,
+                decision="deny",
+                rule_id="demo_tenant_only",
+                trace_id=ctx.trace_id or "",
+                detail={"reason": "not_demo_tenant"},
+            )
+        raise HTTPException(
+            status_code=403,
+            detail="demo reset is restricted to the configured demo tenant",
+        )
+    counts = await reset_demo_state(request.app.state.db_engine, ctx.tenant_id)
+    await _audit(request, ctx, "admin.demo.reset", ctx.tenant_id, **counts)
+    return {"tenant_id": ctx.tenant_id, "reset": counts}

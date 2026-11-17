@@ -2,8 +2,8 @@
 
 Single source of truth. Tick a task and commit in the same step.
 
-- Current milestone: Live deployment — M2 (Identity and demo data)
-- Next action: M2.4 Idempotent `cli seed-demo` for Postgres + `POST /v1/admin/demo/reset`
+- Current milestone: Live deployment — M3 (Real model path and measured metrics)
+- Next action: M3.1 LiteLLM tier/fallback/embedding wiring + price table template
 
 ## Live deployment
 
@@ -27,7 +27,7 @@ Single source of truth. Tick a task and commit in the same step.
 - [x] `supabase/migrations/0002_auth_hook.sql` (`profiles` table + custom access-token hook) + OIDC config & docs
 - [x] Supabase-shaped JWT tests (locally generated asymmetric keys, issuer/audience/claims)
 - [x] `scripts/seed_supabase_demo.py` (idempotent, local, 4 personas + probe user, reads service-role key from env) + tests
-- [ ] Idempotent `cli seed-demo` for Postgres + admin-only `POST /v1/admin/demo/reset` scoped to demo tenant + tests
+- [x] Idempotent `cli seed-demo` for Postgres + admin-only `POST /v1/admin/demo/reset` scoped to demo tenant + tests
 
 ### M3: Real model path and measured metrics
 - [ ] LiteLLM wiring for 3 chat tiers, fallbacks, embeddings + price-table template with placeholders

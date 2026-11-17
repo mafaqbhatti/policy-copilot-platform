@@ -79,3 +79,4 @@ rules:
       - admin.retention.purge
       - admin.usage.read
       - admin.memory.write
+      - admin.demo.reset

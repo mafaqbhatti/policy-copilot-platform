@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 
 from aiplatform.bootstrap import build_knowledge
 from aiplatform.config import Settings, get_settings
+from aiplatform.db.demo_data import DEMO_TENANT, DEMO_TICKETS, reset_demo_state
 from aiplatform.db.engine import make_engine_from_settings
 from aiplatform.db.postgres_ddl import (
     create_postgres_schema,
@@ -28,12 +29,14 @@ from aiplatform.retrieval.ingest import IngestPipeline
 from aiplatform.retrieval.types import IngestReport
 from aiplatform.tickets.service import TicketService
 
-DEMO_TENANT = "acme"
-DEMO_TICKETS = (
-    ("alice", "VPN keeps disconnecting", "Drops every 10 minutes on the office wifi.", "T-1"),
-    ("bob", "Laptop battery swollen", "The battery pushes up the trackpad.", "T-2"),
-    ("alice", "Printer jam on floor 3", "Paper stuck in tray 2.", "T-3"),
-)
+__all__ = [
+    "DEMO_TENANT",
+    "DEMO_TICKETS",
+    "init_db",
+    "ingest_folder",
+    "reset_demo_state",
+    "seed_demo",
+]
 
 
 async def ingest_folder(settings: Settings, tenant: str, folder: Path) -> IngestReport:
@@ -88,20 +91,23 @@ def init_db(settings: Settings, *, emit_sql: Path | None = None) -> str:
 
 
 async def seed_demo(settings: Settings, corpus: Path) -> None:
-    report = await ingest_folder(settings, DEMO_TENANT, corpus)
-    _print_report(DEMO_TENANT, report)
+    tenant = settings.demo_tenant_id
+    init_db(settings)
+    report = await ingest_folder(settings, tenant, corpus)
+    _print_report(tenant, report)
     engine = make_engine_from_settings(settings)
-    if engine.dialect.name == "sqlite":
-        metadata.create_all(engine)
-    tickets = TicketService(engine)
-    created = 0
-    for requester, title, description, ticket_id in DEMO_TICKETS:
-        try:
-            await tickets.create(DEMO_TENANT, requester, title, description, ticket_id=ticket_id)
-            created += 1
-        except IntegrityError:
-            pass  # already seeded: running seed-demo twice is safe
-    print(f"tenant={DEMO_TENANT} demo tickets created={created}")
+    try:
+        tickets = TicketService(engine)
+        created = 0
+        for requester, title, description, ticket_id in DEMO_TICKETS:
+            try:
+                await tickets.create(tenant, requester, title, description, ticket_id=ticket_id)
+                created += 1
+            except IntegrityError:
+                pass  # already seeded: running seed-demo twice is safe
+        print(f"tenant={tenant} demo tickets created={created}")
+    finally:
+        engine.dispose()
 
 
 def main(argv: list[str] | None = None) -> int:
