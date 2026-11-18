@@ -14,7 +14,7 @@ build/
 .coverage
 htmlcov/
 data/
-evals/reports/
+evals/reports/*
 !evals/reports/live/
 !evals/reports/live/.gitkeep
 !evals/reports/live/*.json
