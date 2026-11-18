@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 import uuid
 from typing import Annotated, Any
 
@@ -18,6 +19,7 @@ from aiplatform.api.guard_hooks import gate_input
 from aiplatform.api.limits_dep import limited_context
 from aiplatform.api.memory_hooks import prepare_memory
 from aiplatform.api.rag import RETRIEVAL_DEGRADED_NOTICE, citation_infos, retrieve_degradable
+from aiplatform.observability.request_metrics import RequestMetricEvent, RequestMetricsWriter
 from aiplatform.prompts.composer import build_messages, compose_system_prompt
 
 router = APIRouter(prefix="/v1")
@@ -103,6 +105,9 @@ LimitedCtx = Annotated[RequestContext, Depends(limited_context)]
 async def start_run(body: AgentRunRequest, request: Request, ctx: LimitedCtx) -> AgentRunOut:
     state = request.app.state
     bundle = _bundle(request)
+    started = time.monotonic()
+    rm: RequestMetricsWriter | None = getattr(state, "request_metrics", None)
+    traffic = "probe" if ctx.is_probe else "visitor"
     await authorize(state, ctx, "chat")
     if len(body.message) > state.settings.max_input_chars:
         raise HTTPException(status_code=413, detail="message too long")
@@ -114,6 +119,17 @@ async def start_run(body: AgentRunRequest, request: Request, ctx: LimitedCtx) ->
     conversation_id = body.conversation_id or uuid.uuid4().hex
     verdict = await gate_input(state, ctx, body.message)
     if not verdict.allowed:  # no run is created for a refused request
+        if rm is not None:
+            rm.enqueue(
+                RequestMetricEvent(
+                    tenant_id=ctx.tenant_id,
+                    route="/v1/agent/runs",
+                    status=200,
+                    latency_ms=(time.monotonic() - started) * 1000.0,
+                    guardrail_action=verdict.action,
+                    traffic_source=traffic,
+                )
+            )
         return AgentRunOut(
             run_id=uuid.uuid4().hex, conversation_id=conversation_id, state="error",
             message=verdict.reply, error_code="guardrail_blocked", steps_used=0,
@@ -133,6 +149,23 @@ async def start_run(body: AgentRunRequest, request: Request, ctx: LimitedCtx) ->
     )
     with state.obs.span("agent.run"):
         outcome = await bundle.runner.start(ctx, messages, message, conversation_id)
+    if rm is not None:
+        steps = await bundle.store.list_steps(ctx.tenant_id, outcome.run.run_id)
+        had_tool = any(s.get("kind") in {"tool", "approval"} for s in steps)
+        rm.enqueue(
+            RequestMetricEvent(
+                tenant_id=ctx.tenant_id,
+                route="/v1/agent/runs",
+                status=500 if outcome.run.state == "error" else 200,
+                latency_ms=(time.monotonic() - started) * 1000.0,
+                tokens_in=outcome.run.prompt_tokens,
+                tokens_out=outcome.run.completion_tokens,
+                model=state.settings.model_for_tier("standard"),
+                guardrail_action=verdict.action,
+                tool_call=had_tool,
+                traffic_source=traffic,
+            )
+        )
     cites = [c.model_dump() for c in citation_infos(rag)] if use_rag else []
     out = _out(outcome, cites)
     if degraded:
@@ -176,6 +209,8 @@ async def list_approvals(request: Request, ctx: Ctx) -> list[ApprovalOut]:
 async def decide(approval_id: str, body: DecisionIn, request: Request, ctx: Ctx) -> AgentRunOut:
     bundle = _bundle(request)
     obs = request.app.state.obs
+    started = time.monotonic()
+    rm: RequestMetricsWriter | None = getattr(request.app.state, "request_metrics", None)
     try:
         with obs.span("approval.decide"):
             approval = await bundle.approvals.decide(
@@ -185,4 +220,19 @@ async def decide(approval_id: str, body: DecisionIn, request: Request, ctx: Ctx)
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
     with obs.span("agent.resume"):
         outcome = await bundle.runner.resume(ctx.tenant_id, approval.run_id)
+    if rm is not None:
+        wait_s: float | None = None
+        if approval.decided_at is not None:
+            wait_s = max(0.0, (approval.decided_at - approval.created_at).total_seconds())
+        rm.enqueue(
+            RequestMetricEvent(
+                tenant_id=ctx.tenant_id,
+                route="/v1/approvals/{approval_id}/decision",
+                status=200,
+                latency_ms=(time.monotonic() - started) * 1000.0,
+                tool_call=True,
+                approval_wait_s=wait_s,
+                traffic_source="probe" if ctx.is_probe else "visitor",
+            )
+        )
     return _out(outcome)

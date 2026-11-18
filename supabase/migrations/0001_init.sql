@@ -142,6 +142,30 @@ CREATE TABLE IF NOT EXISTS memory_facts (
 
 CREATE INDEX IF NOT EXISTS ix_memory_facts_owner ON memory_facts (tenant_id, user_id);
 
+CREATE TABLE IF NOT EXISTS request_metrics (
+	tenant_id VARCHAR(64) NOT NULL, 
+	metric_id VARCHAR(64) NOT NULL, 
+	ts TIMESTAMP WITH TIME ZONE NOT NULL, 
+	route VARCHAR(64) NOT NULL, 
+	status INTEGER NOT NULL, 
+	latency_ms FLOAT NOT NULL, 
+	ttft_ms FLOAT, 
+	tokens_in INTEGER DEFAULT '0' NOT NULL, 
+	tokens_out INTEGER DEFAULT '0' NOT NULL, 
+	cost_estimate_usd FLOAT, 
+	cache_hit BOOLEAN DEFAULT false NOT NULL, 
+	model VARCHAR(128) DEFAULT '' NOT NULL, 
+	fallback_used BOOLEAN DEFAULT false NOT NULL, 
+	guardrail_action VARCHAR(32) DEFAULT 'allow' NOT NULL, 
+	refusal BOOLEAN DEFAULT false NOT NULL, 
+	tool_call BOOLEAN DEFAULT false NOT NULL, 
+	approval_wait_s FLOAT, 
+	traffic_source VARCHAR(16) DEFAULT 'visitor' NOT NULL, 
+	PRIMARY KEY (tenant_id, metric_id)
+);
+
+CREATE INDEX IF NOT EXISTS ix_request_metrics_ts ON request_metrics (tenant_id, ts);
+
 CREATE TABLE IF NOT EXISTS run_steps (
 	tenant_id VARCHAR(64) NOT NULL, 
 	run_id VARCHAR(64) NOT NULL, 
@@ -396,6 +420,16 @@ CREATE POLICY tenant_isolation ON approvals USING (tenant_id = current_setting('
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON approvals TO aiplatform_app;
 
+ALTER TABLE request_metrics ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE request_metrics FORCE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS tenant_isolation ON request_metrics;
+
+CREATE POLICY tenant_isolation ON request_metrics USING (tenant_id = current_setting('app.tenant_id', true)) WITH CHECK (tenant_id = current_setting('app.tenant_id', true));
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON request_metrics TO aiplatform_app;
+
 REVOKE UPDATE, DELETE ON audit_log FROM aiplatform_app;
 
 DO $$
@@ -416,6 +450,7 @@ BEGIN
         REVOKE ALL PRIVILEGES ON TABLE agent_runs FROM anon;
         REVOKE ALL PRIVILEGES ON TABLE run_steps FROM anon;
         REVOKE ALL PRIVILEGES ON TABLE approvals FROM anon;
+        REVOKE ALL PRIVILEGES ON TABLE request_metrics FROM anon;
     END IF;
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
         REVOKE ALL PRIVILEGES ON TABLE documents FROM authenticated;
@@ -433,5 +468,6 @@ BEGIN
         REVOKE ALL PRIVILEGES ON TABLE agent_runs FROM authenticated;
         REVOKE ALL PRIVILEGES ON TABLE run_steps FROM authenticated;
         REVOKE ALL PRIVILEGES ON TABLE approvals FROM authenticated;
+        REVOKE ALL PRIVILEGES ON TABLE request_metrics FROM authenticated;
     END IF;
 END $$;

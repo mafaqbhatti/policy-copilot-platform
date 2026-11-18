@@ -46,6 +46,7 @@ from aiplatform.memory.factory import build_memory
 from aiplatform.memory.service import MemoryService
 from aiplatform.observability.generations import GenerationRecorder
 from aiplatform.observability.logging import get_logger
+from aiplatform.observability.request_metrics import RequestMetricsWriter
 from aiplatform.observability.tracing import Observability
 from aiplatform.observability.usage import UsageRecorder, build_usage_recorder
 from aiplatform.policy.engine import PolicyEngine
@@ -91,6 +92,7 @@ def create_app(
         bundle: AgentBundle | None = app.state.agent
         if bundle is not None:
             await bundle.registry.verify_backends()  # fail fast: manifests must match servers
+        app.state.request_metrics.start()
         yield
         finished = await lifecycle.drain(settings.shutdown_grace_s)
         if not finished:
@@ -101,6 +103,7 @@ def create_app(
             await app.state.memory.drain()
         if app.state.cache is not None:
             await app.state.cache.backend.aclose()
+        await app.state.request_metrics.aclose()
 
     lifecycle = Lifecycle()
     app = FastAPI(title="Policy Copilot Platform", version="0.1.0", lifespan=lifespan)
@@ -111,6 +114,8 @@ def create_app(
     runs = run_store or InMemoryRunStore()
     db_engine = make_engine_from_settings(settings)
     app.state.db_engine = db_engine
+    request_metrics = RequestMetricsWriter(db_engine, maxsize=settings.request_metrics_queue_size)
+    app.state.request_metrics = request_metrics
     usage_recorder = usage or build_usage_recorder(settings, engine=db_engine)
     if memory is None and settings.memory_enabled:
         memory = build_memory(settings, llm_client, engine=db_engine)
@@ -185,6 +190,7 @@ def create_app(
         generations,
         sink=memory,
         limits=limits,
+        request_metrics=request_metrics,
     )
     audit = agent.audit if agent is not None else build_audit(settings, engine=db_engine)
     if guardrails is None and settings.guardrails_enabled:

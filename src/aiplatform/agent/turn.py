@@ -33,6 +33,7 @@ from aiplatform.observability.generations import (
     NullGenerationRecorder,
 )
 from aiplatform.observability.logging import get_logger
+from aiplatform.observability.request_metrics import RequestMetricEvent, RequestMetricsWriter
 from aiplatform.observability.tracing import Observability, set_attribute
 from aiplatform.observability.usage import UsageEntry, UsageRecorder
 
@@ -62,9 +63,11 @@ class TurnRunner:
         generations: GenerationRecorder | None = None,
         sink: TurnSink | None = None,
         limits: LimitsService | None = None,
+        request_metrics: RequestMetricsWriter | None = None,
     ) -> None:
         self._sink = sink
         self._limits = limits
+        self._request_metrics = request_metrics
         self._generations: GenerationRecorder = generations or NullGenerationRecorder()
         self._gen = generation
         self._runs = runs
@@ -124,6 +127,7 @@ class TurnRunner:
                     result,
                     prompt_attributes or {},
                     (time.monotonic() - started) * 1000.0,
+                    requested_model=params.model,
                 )
                 set_attribute(span, "run.state", result.state)
             if not persisted:
@@ -154,6 +158,8 @@ class TurnRunner:
         *,
         prompt_attributes: dict[str, str] | None = None,
         user_text: str | None = None,
+        guardrail_action: str = "allow",
+        refusal: bool = False,
     ) -> AsyncIterator[Event]:
         """A fixed reply with no model call (e.g. "I don't know"): still a persisted run."""
         run_id = uuid.uuid4().hex
@@ -183,7 +189,13 @@ class TurnRunner:
             if persisted:
                 await self._sink_turn(ctx, conversation_id, run_id, user_text, result)
             self._record_generation(
-                ctx, run_id, result, prompt_attributes or {}, (time.monotonic() - started) * 1000.0
+                ctx,
+                run_id,
+                result,
+                prompt_attributes or {},
+                (time.monotonic() - started) * 1000.0,
+                guardrail_action=guardrail_action,
+                refusal=refusal,
             )
             yield DoneEvent(
                 run_id=run_id,
@@ -220,6 +232,10 @@ class TurnRunner:
         result: GenerationResult,
         prompt_attributes: dict[str, str],
         latency_ms: float,
+        *,
+        requested_model: str = "",
+        guardrail_action: str = "allow",
+        refusal: bool = False,
     ) -> None:
         if result.provider != "none":  # canned replies made no model call
             self._obs.metrics.generation(
@@ -230,6 +246,31 @@ class TurnRunner:
                 prompt_tokens=result.usage.prompt_tokens,
                 completion_tokens=result.usage.completion_tokens,
                 cost_usd=result.cost_estimate_usd,
+            )
+        if self._request_metrics is not None:
+            action = guardrail_action
+            if result.state == "blocked":
+                action = "block"
+            elif result.rule_id and action == "allow":
+                action = "redact"
+            self._request_metrics.enqueue(
+                RequestMetricEvent(
+                    tenant_id=ctx.tenant_id,
+                    route="/v1/chat/stream",
+                    status=502 if result.state == "error" else 200,
+                    latency_ms=latency_ms,
+                    ttft_ms=result.ttft_ms,
+                    tokens_in=result.usage.prompt_tokens,
+                    tokens_out=result.usage.completion_tokens,
+                    cost_estimate_usd=result.cost_estimate_usd,
+                    model=result.model,
+                    fallback_used=bool(
+                        requested_model and result.model and result.model != requested_model
+                    ),
+                    guardrail_action=action,
+                    refusal=refusal,
+                    traffic_source="probe" if ctx.is_probe else "visitor",
+                )
             )
         try:
             self._generations.record(

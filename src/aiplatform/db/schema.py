@@ -267,6 +267,31 @@ approvals = sa.Table(
 )
 sa.Index("ix_approvals_status", approvals.c.tenant_id, approvals.c.status)
 
+request_metrics = sa.Table(
+    "request_metrics",
+    metadata,
+    sa.Column("tenant_id", sa.String(64), nullable=False),
+    sa.Column("metric_id", sa.String(64), nullable=False),
+    sa.Column("ts", sa.DateTime(timezone=True), nullable=False),
+    sa.Column("route", sa.String(64), nullable=False),
+    sa.Column("status", sa.Integer, nullable=False),
+    sa.Column("latency_ms", sa.Float, nullable=False),
+    sa.Column("ttft_ms", sa.Float, nullable=True),
+    sa.Column("tokens_in", sa.Integer, nullable=False, server_default="0"),
+    sa.Column("tokens_out", sa.Integer, nullable=False, server_default="0"),
+    sa.Column("cost_estimate_usd", sa.Float, nullable=True),
+    sa.Column("cache_hit", sa.Boolean, nullable=False, server_default=sa.false()),
+    sa.Column("model", sa.String(128), nullable=False, server_default=""),
+    sa.Column("fallback_used", sa.Boolean, nullable=False, server_default=sa.false()),
+    sa.Column("guardrail_action", sa.String(32), nullable=False, server_default="allow"),
+    sa.Column("refusal", sa.Boolean, nullable=False, server_default=sa.false()),
+    sa.Column("tool_call", sa.Boolean, nullable=False, server_default=sa.false()),
+    sa.Column("approval_wait_s", sa.Float, nullable=True),
+    sa.Column("traffic_source", sa.String(16), nullable=False, server_default="visitor"),
+    sa.PrimaryKeyConstraint("tenant_id", "metric_id"),
+)
+sa.Index("ix_request_metrics_ts", request_metrics.c.tenant_id, request_metrics.c.ts)
+
 TENANT_TABLES = (
     "documents",
     "chunks",
@@ -283,4 +308,5 @@ TENANT_TABLES = (
     "agent_runs",
     "run_steps",
     "approvals",
+    "request_metrics",
 )

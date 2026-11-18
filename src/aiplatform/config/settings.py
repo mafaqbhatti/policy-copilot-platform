@@ -86,6 +86,12 @@ class Settings(BaseSettings):
         "Synthetic demo data only. Do not submit personal, confidential, "
         "or real company information."
     )
+    request_metrics_queue_size: int = Field(default=256, ge=1, le=10_000)
+    public_stats_cache_s: float = Field(default=60.0, ge=0.0, le=3600.0)
+    public_rate_limit_per_min: float = Field(default=60.0, gt=0)
+    public_rate_limit_burst: int = Field(default=20, ge=1)
+    live_eval_reports_dir: Path = Path("evals/reports/live")
+    offline_eval_baseline_path: Path = Path("evals/baselines/offline.json")
 
     # Ingestion (layer 03)
     chunk_size_chars: int = Field(default=800, ge=50)

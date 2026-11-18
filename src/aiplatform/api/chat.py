@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 import uuid
 from typing import Annotated, Any
 
@@ -27,6 +28,7 @@ from aiplatform.gateway.types import (
     LLMTimeoutError,
     LLMUnavailableError,
 )
+from aiplatform.observability.request_metrics import RequestMetricEvent, RequestMetricsWriter
 from aiplatform.observability.usage import UsageEntry
 from aiplatform.prompts.composer import build_messages, compose_system_prompt
 from aiplatform.prompts.loader import PromptStore
@@ -95,6 +97,7 @@ async def chat(
 ) -> ChatResponse:
     state = request.app.state
     settings = state.settings
+    started = time.monotonic()
     await authorize(state, ctx, "chat")
     if len(body.message) > settings.max_input_chars:
         raise HTTPException(status_code=413, detail="message too long")
@@ -102,6 +105,8 @@ async def chat(
     llm: LLMClient = state.llm
     store: PromptStore = state.prompt_store
     tenants: TenantConfigProvider = state.tenant_configs
+    rm: RequestMetricsWriter | None = getattr(state, "request_metrics", None)
+    traffic = "probe" if ctx.is_probe else "visitor"
 
     composed = compose_system_prompt(store, tenants.get(ctx.tenant_id), settings.default_prompt_id)
     conversation_id = body.conversation_id or uuid.uuid4().hex
@@ -109,6 +114,17 @@ async def chat(
     with obs.span("guardrail.input"):
         verdict = await gate_input(state, ctx, body.message)
     if not verdict.allowed:  # refused before anything reads memory or documents
+        if rm is not None:
+            rm.enqueue(
+                RequestMetricEvent(
+                    tenant_id=ctx.tenant_id,
+                    route="/v1/chat",
+                    status=200,
+                    latency_ms=(time.monotonic() - started) * 1000.0,
+                    guardrail_action=verdict.action,
+                    traffic_source=traffic,
+                )
+            )
         return _canned_response(
             state, ctx, body, conversation_id, composed.trace_attributes(), None,
             text=verdict.reply, finish_reason="guardrail",
@@ -129,6 +145,17 @@ async def chat(
             route=route_out(decision),
         )  # fmt: skip
         await record_turn(state, ctx, conversation_id, canned.run_id, message, canned.message)
+        if rm is not None:
+            rm.enqueue(
+                RequestMetricEvent(
+                    tenant_id=ctx.tenant_id,
+                    route="/v1/chat",
+                    status=200,
+                    latency_ms=(time.monotonic() - started) * 1000.0,
+                    refusal=True,
+                    traffic_source=traffic,
+                )
+            )
         return canned
     messages = build_messages(
         composed,
@@ -156,7 +183,19 @@ async def chat(
             try:
                 resp = await llm.chat(messages, params=params)
             except LLMError as exc:
-                raise _http_error(exc) from exc
+                http_err = _http_error(exc)
+                if rm is not None:
+                    rm.enqueue(
+                        RequestMetricEvent(
+                            tenant_id=ctx.tenant_id,
+                            route="/v1/chat",
+                            status=http_err.status_code,
+                            latency_ms=(time.monotonic() - started) * 1000.0,
+                            model=params.model,
+                            traffic_source=traffic,
+                        )
+                    )
+                raise http_err from exc
 
     if resp.provider != "cache":
         state.obs.metrics.generation(
@@ -195,6 +234,29 @@ async def chat(
     if state.limits is not None:
         await state.limits.record(ctx, resp.usage.total_tokens)
     await record_turn(state, ctx, conversation_id, run_id, message, reply)
+    if rm is not None:
+        out_action = verdict.action
+        if reply != resp.message.content:
+            out_action = "redact" if resp.message.content else "block"
+        rm.enqueue(
+            RequestMetricEvent(
+                tenant_id=ctx.tenant_id,
+                route="/v1/chat",
+                status=200,
+                latency_ms=(time.monotonic() - started) * 1000.0,
+                tokens_in=resp.usage.prompt_tokens,
+                tokens_out=resp.usage.completion_tokens,
+                cost_estimate_usd=resp.cost_estimate_usd,
+                cache_hit=bool(session and session.kind),
+                model=resp.model,
+                fallback_used=bool(
+                    resp.provider != "cache" and resp.model and resp.model != params.model
+                ),
+                guardrail_action=out_action,
+                refusal=reply.strip() == NO_ANSWER_TEXT,
+                traffic_source=traffic,
+            )
+        )
     return ChatResponse(
         run_id=run_id,
         conversation_id=conversation_id,

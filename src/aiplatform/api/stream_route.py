@@ -50,7 +50,11 @@ async def chat_stream(
     verdict = await gate_input(state, ctx, body.message)
     if not verdict.allowed:
         refused = runner.canned(
-            ctx, conversation_id, verdict.reply, prompt_attributes=composed.trace_attributes()
+            ctx,
+            conversation_id,
+            verdict.reply,
+            prompt_attributes=composed.trace_attributes(),
+            guardrail_action=verdict.action,
         )
         return _response(refused, settings)
     message = verdict.text
@@ -65,6 +69,7 @@ async def chat_stream(
             NO_ANSWER_TEXT,
             prompt_attributes=composed.trace_attributes(),
             user_text=message,
+            refusal=True,
         )
         return _response(canned, settings)
     messages = build_messages(
