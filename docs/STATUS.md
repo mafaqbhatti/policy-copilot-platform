@@ -2,8 +2,8 @@
 
 Single source of truth. Tick a task and commit in the same step.
 
-- Current milestone: Live deployment — M3 (Real model path and measured metrics)
-- Next action: M3.4 `GET /v1/public/stats` and M3.5 `GET /v1/public/evals`
+- Current milestone: Live deployment — M4 (Frontend `web/`)
+- Next action: M4.1 Read installed design/web skills and write `docs/DESIGN.md`
 
 ## Live deployment
 
@@ -33,8 +33,8 @@ Single source of truth. Tick a task and commit in the same step.
 - [x] LiteLLM wiring for 3 chat tiers, fallbacks, embeddings + price-table template with placeholders
 - [x] `make eval-live` target writing `evals/reports/live/<date>.json` (unexecuted live; tested against fake)
 - [x] `request_metrics` table + bounded async writer (drops under overload, counts drops) + persona-derived traffic source
-- [ ] `GET /v1/public/stats` (no auth, rate limited, ~60s cache, 24h & 7d windows, sample sizes, empty state, no PII) + tests
-- [ ] `GET /v1/public/evals` (serves committed live eval reports + negative-control results) + tests
+- [x] `GET /v1/public/stats` (no auth, rate limited, ~60s cache, 24h & 7d windows, sample sizes, empty state, no PII) + tests
+- [x] `GET /v1/public/evals` (serves committed live eval reports + negative-control results) + tests
 
 ### M4: Frontend (`web/`)
 - [ ] Read installed design/web skills and write `docs/DESIGN.md` (palette, type, wireframes, anti-tells review)

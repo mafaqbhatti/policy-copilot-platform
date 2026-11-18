@@ -41,6 +41,7 @@ from aiplatform.guardrails.base import AllowAllGuard, OutputGuard
 from aiplatform.guardrails.policy import GuardrailPolicyProvider
 from aiplatform.guardrails.service import GuardrailService
 from aiplatform.limits.factory import build_limits
+from aiplatform.limits.rate import InMemoryRateLimiter
 from aiplatform.limits.service import LimitsService
 from aiplatform.memory.factory import build_memory
 from aiplatform.memory.service import MemoryService
@@ -116,6 +117,10 @@ def create_app(
     app.state.db_engine = db_engine
     request_metrics = RequestMetricsWriter(db_engine, maxsize=settings.request_metrics_queue_size)
     app.state.request_metrics = request_metrics
+    app.state.public_limiter = InMemoryRateLimiter(
+        settings.public_rate_limit_per_min, settings.public_rate_limit_burst
+    )
+    app.state.public_cache = {}
     usage_recorder = usage or build_usage_recorder(settings, engine=db_engine)
     if memory is None and settings.memory_enabled:
         memory = build_memory(settings, llm_client, engine=db_engine)
