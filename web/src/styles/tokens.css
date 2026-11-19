@@ -1,0 +1,41 @@
+/* Hallmark v2.0.0 | scope: app | custom-tokens | genre: modern-minimal | signature: role-redaction-bar */
+/* Critique: daylight compliance ledger, 6 named hex colors, zero shadow-card grids, zero eyebrows. */
+
+:root {
+  /* 6 named hex colors — see docs/DESIGN.md */
+  --color-ground: #F4F5F7;
+  --color-surface: #FFFFFF;
+  --color-ink: #111827;
+  --color-muted: #475569;
+  --color-signal: #1D4ED8;
+  --color-crimson: #991B1B;
+
+  /* Derived structural rules & subtle tints (zero extra literal hex values) */
+  --color-rule: color-mix(in srgb, var(--color-ink) 14%, var(--color-surface));
+  --color-rule-strong: color-mix(in srgb, var(--color-ink) 26%, var(--color-surface));
+  --color-signal-tint: color-mix(in srgb, var(--color-signal) 9%, var(--color-surface));
+  --color-crimson-tint: color-mix(in srgb, var(--color-crimson) 8%, var(--color-surface));
+  --color-ink-soft: color-mix(in srgb, var(--color-ink) 6%, var(--color-surface));
+
+  /* Typography (2 families) */
+  --font-sans: 'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Consolas, monospace;
+
+  /* Scale */
+  --text-title: 1.5rem;
+  --text-heading: 1.0625rem;
+  --text-body: 0.9375rem;
+  --text-label: 0.875rem;
+  --text-code: 0.8125rem;
+
+  /* Geometry */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --container-max: 1240px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+}
