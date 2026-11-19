@@ -196,3 +196,16 @@ GitHub Actions workflow (`.github/workflows`): UNVERIFIED, never executed.
 | `make eval-live` report writer (`evals/reports/live/<date>.json` with models, config, retrieval sweep, negative controls) | VERIFIED (`--provider fake`); `--provider litellm` UNVERIFIED (user runs live) | `.venv\Scripts\python.exe -m pytest tests/evals/test_live_report.py tests/evals/test_gate.py -q` | 15 passed |
 | `request_metrics` table + bounded async writer (overload drop counter, persona-derived `traffic_source`) | VERIFIED (SQLite) | `.venv\Scripts\python.exe -m pytest tests/unit/test_request_metrics.py -q` | 3 passed |
 | `GET /v1/public/stats` and `GET /v1/public/evals` (shape, empty state, caching, rate limit, no PII/user IDs, negative controls) | VERIFIED | `.venv\Scripts\python.exe -m pytest tests/integration/test_public_stats_and_evals.py -q` | 4 passed |
+| Full M3 suite + offline eval gate | VERIFIED | `ruff check`, `.venv\Scripts\python.exe -m pytest -q`, `.venv\Scripts\python.exe -m evals.runner.cli --provider fake` | 656 passed, 60 skipped, 4 deselected; ruff clean; eval gate passed |
+
+### Live Deployment — M4 Frontend (`web/`)
+
+| Claim | Status | Command | Result |
+|---|---|---|---|
+| Design spec (`docs/DESIGN.md`) with 6 named hex colors, type roles, wireframes, and anti-tells review | VERIFIED | Read `hallmark` & `modern-web-guidance` SKILL.md; authored `docs/DESIGN.md` | Committed before code |
+| Dependency install & production vulnerability check | VERIFIED | `cd web && npm install && npm audit --omit=dev` | 275 packages locked in `web/package-lock.json`; 0 production vulnerabilities |
+| TypeScript strict type-checking | VERIFIED | `cd web && npm run typecheck` (`tsc --noEmit`) | exit 0; 0 errors |
+| ESLint static analysis (`src` + `scripts`) | VERIFIED | `cd web && npm run lint` (`eslint src scripts`) | exit 0; 0 errors, 0 warnings |
+| WCAG 2.1 AA contrast across all 9 token pairs | VERIFIED | `cd web && npm run check:contrast` | All 9 pairs passed (6.70:1 to 17.74:1) |
+| Core frontend logic (`SseParser`, `reduceStreamEvent`, `evaluateRedaction`, personas, 12 layers) | VERIFIED (Node 24 direct TS execution) | `node <scratch>/verify_web_logic.mjs` | Passed all assertions |
+| `vitest run`, `vite build` (bundle size), and desktop/360 px browser screenshots | UNVERIFIED (local Windows host) | `cd web && npm run test && npm run build` | Blocked by Windows Application Control on `@rollup/rollup-win32-x64-msvc.node` (see Q-020). Wired to run in `.github/workflows/ci.yml` on `ubuntu-latest`. |

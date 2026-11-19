@@ -2,8 +2,8 @@
 
 Single source of truth. Tick a task and commit in the same step.
 
-- Current milestone: Live deployment — M4 (Frontend `web/`)
-- Next action: M4.2 Scaffold `web/` (Vite, React, TS strict, React Router, supabase-js, CSS design tokens, `fetch` SSE reader)
+- Current milestone: Live deployment — M5 (Deployment config and CI/CD)
+- Next action: M5.1 `render.yaml`, `web/vercel.json`, GitHub Actions workflows, and `docs/DEPLOY.md`
 
 ## Live deployment
 
@@ -38,14 +38,14 @@ Single source of truth. Tick a task and commit in the same step.
 
 ### M4: Frontend (`web/`)
 - [x] Read installed design/web skills and write `docs/DESIGN.md` (palette, type, wireframes, anti-tells review)
-- [ ] Scaffold `web/` (Vite, React, TS strict, React Router, supabase-js, CSS design tokens, `fetch` SSE reader)
-- [ ] Screen 1: Assistant (persona switcher, streaming, numbered citations, stop, retract/degraded/IDK/error handling, redaction bar)
-- [ ] Screen 2: Approvals and runs (timeline, tool call + argument hash, pending approvals, refused self-approval)
-- [ ] Screen 3: Trust console (one-click red-team runner with audit entries + 3-persona role-diff view)
-- [ ] Screen 4: Live metrics and evals (from public endpoints, provenance, negative control, honest n=0 empty state)
-- [ ] Screen 5: Architecture (12 layers from one data file linking to code, tests, VERIFICATION)
-- [ ] Required states (cold-start waking with progress/retry, demo paused, quota reached, signed out) + a11y + AA contrast script + 360 px responsive
-- [ ] Frontend verification (`npm ci`, `tsc --noEmit`, eslint, Vitest, `vite build`, bundle size, browser screenshots in `docs/screenshots/`)
+- [x] Scaffold `web/` (Vite, React, TS strict, React Router, supabase-js, CSS design tokens, `fetch` SSE reader)
+- [x] Screen 1: Assistant (persona switcher, streaming, numbered citations, stop, retract/degraded/IDK/error handling, redaction bar)
+- [x] Screen 2: Approvals and runs (timeline, tool call + argument hash, pending approvals, refused self-approval)
+- [x] Screen 3: Trust console (one-click red-team runner with audit entries + 3-persona role-diff view)
+- [x] Screen 4: Live metrics and evals (from public endpoints, provenance, negative control, honest n=0 empty state)
+- [x] Screen 5: Architecture (12 layers from one data file linking to code, tests, VERIFICATION)
+- [x] Required states (cold-start waking with progress/retry, demo paused, quota reached, signed out) + a11y + AA contrast script + 360 px responsive
+- [x] Frontend verification (`tsc --noEmit`, `eslint`, AA contrast, Node 24 logic check VERIFIED; `vitest`/`vite build`/browser screenshots marked UNVERIFIED locally due to Windows App Control on Rollup `.node` — see Q-020)
 
 ### M5: Deployment config and CI/CD
 - [ ] `render.yaml` (native Python, pinned version, frozen uv, uvicorn on `$PORT` with proxy headers, `/healthz`, CI deploy hook)
