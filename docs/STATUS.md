@@ -3,7 +3,7 @@
 Single source of truth. Tick a task and commit in the same step.
 
 - Current milestone: Live deployment — M4 (Frontend `web/`)
-- Next action: M4.1 Read installed design/web skills and write `docs/DESIGN.md`
+- Next action: M4.2 Scaffold `web/` (Vite, React, TS strict, React Router, supabase-js, CSS design tokens, `fetch` SSE reader)
 
 ## Live deployment
 
@@ -37,7 +37,7 @@ Single source of truth. Tick a task and commit in the same step.
 - [x] `GET /v1/public/evals` (serves committed live eval reports + negative-control results) + tests
 
 ### M4: Frontend (`web/`)
-- [ ] Read installed design/web skills and write `docs/DESIGN.md` (palette, type, wireframes, anti-tells review)
+- [x] Read installed design/web skills and write `docs/DESIGN.md` (palette, type, wireframes, anti-tells review)
 - [ ] Scaffold `web/` (Vite, React, TS strict, React Router, supabase-js, CSS design tokens, `fetch` SSE reader)
 - [ ] Screen 1: Assistant (persona switcher, streaming, numbered citations, stop, retract/degraded/IDK/error handling, redaction bar)
 - [ ] Screen 2: Approvals and runs (timeline, tool call + argument hash, pending approvals, refused self-approval)
