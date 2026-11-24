@@ -1,0 +1,148 @@
+export interface ArchitectureLayer {
+  number: string;
+  name: string;
+  responsibility: string;
+  devAdapter: string;
+  prodAdapter: string;
+  codePath: string;
+  testPath: string;
+  verificationRow: string;
+  status: 'VERIFIED' | 'PARTIAL' | 'UNVERIFIED_LIVE';
+}
+
+export const REPO_URL = 'https://github.com/mafaqbhatti/policy-copilot-platform';
+
+export const ARCHITECTURE_LAYERS: readonly ArchitectureLayer[] = [
+  {
+    number: '01',
+    name: 'Model Gateway',
+    responsibility: 'Typed client for chat, streaming, and embeddings with normalized errors and cost estimates.',
+    devAdapter: 'FakeLLMProvider / DemoLLMProvider',
+    prodAdapter: 'LiteLLMClient (3 tiers + embeddings)',
+    codePath: 'src/aiplatform/gateway/litellm_adapter.py',
+    testPath: 'tests/unit/test_litellm_wiring.py',
+    verificationRow: 'Layer 01 gateway & LiteLLM wiring',
+    status: 'UNVERIFIED_LIVE',
+  },
+  {
+    number: '02',
+    name: 'System Prompts',
+    responsibility: 'Versioned, sandboxed Jinja2 layered prompts with content hash and isolation against user text.',
+    devAdapter: 'PromptStore (prompts/)',
+    prodAdapter: 'PromptStore (prompts/)',
+    codePath: 'src/aiplatform/prompts/composer.py',
+    testPath: 'tests/unit/test_prompts.py',
+    verificationRow: 'Layer 02 prompts',
+    status: 'VERIFIED',
+  },
+  {
+    number: '03',
+    name: 'RBAC-Aware RAG',
+    responsibility: 'Ingestion, poison scan, hybrid RRF retrieval with ACL inside SQL, citation validation, and I-don’t-know gate.',
+    devAdapter: 'SQLite + hash embeddings',
+    prodAdapter: 'Supabase Postgres + pgvector + RLS',
+    codePath: 'src/aiplatform/retrieval/postgres_repo.py',
+    testPath: 'tests/security/test_rag_acl.py',
+    verificationRow: 'Knowledge repository & ACL leak security test',
+    status: 'PARTIAL',
+  },
+  {
+    number: '04',
+    name: 'SSE Streaming',
+    responsibility: 'Typed server-sent events with heartbeats, backpressure, cancellation, and retract support.',
+    devAdapter: 'FastAPI StreamingResponse',
+    prodAdapter: 'Direct Render SSE -> Browser fetch reader',
+    codePath: 'src/aiplatform/api/sse.py',
+    testPath: 'tests/integration/test_stream_api.py',
+    verificationRow: 'Layer 04 streaming',
+    status: 'VERIFIED',
+  },
+  {
+    number: '05',
+    name: 'Memory & Retention',
+    responsibility: 'Token-budgeted history, rolling summaries, scoped user facts, user-data erasure, and age purge.',
+    devAdapter: 'SQLite ConversationStore / FactStore',
+    prodAdapter: 'PostgreSQL with FORCE ROW LEVEL SECURITY',
+    codePath: 'src/aiplatform/memory/service.py',
+    testPath: 'tests/contract/test_memory_stores.py',
+    verificationRow: 'Long-term memory stores & retention',
+    status: 'VERIFIED',
+  },
+  {
+    number: '06',
+    name: 'MCP Tools',
+    responsibility: 'Platform-owned tool manifests, strict JSON schema validation, timeouts, output caps, and untrusted fencing.',
+    devAdapter: 'LocalTicketBackend / stdio MCP',
+    prodAdapter: 'LocalTicketBackend / stdio MCP',
+    codePath: 'src/aiplatform/tools/registry.py',
+    testPath: 'tests/tools/test_registry.py',
+    verificationRow: 'Tool registry & MCP stdio contract',
+    status: 'VERIFIED',
+  },
+  {
+    number: '07',
+    name: 'Identity, RBAC & Limits',
+    responsibility: 'Asymmetric OIDC JWT validation, deny-by-default policy YAML, rate limits, and persistent SQL quotas.',
+    devAdapter: 'DevHeaderAuthenticator (refused in prod)',
+    prodAdapter: 'Supabase Auth OIDC + custom_access_token_hook + SqlQuotaStore',
+    codePath: 'src/aiplatform/auth/oidc.py',
+    testPath: 'tests/security/test_supabase_oidc.py',
+    verificationRow: 'OIDC/JWT validation & Supabase-shaped tests',
+    status: 'PARTIAL',
+  },
+  {
+    number: '08',
+    name: 'Human Approvals',
+    responsibility: 'Destructive actions pause; approvals bind to SHA-256 args hash, separation of duties, and CAS execution.',
+    devAdapter: 'SQLite AgentStore',
+    prodAdapter: 'PostgreSQL AgentStore with RLS',
+    codePath: 'src/aiplatform/agent/approvals.py',
+    testPath: 'tests/integration/test_agent_approvals.py',
+    verificationRow: 'Approval lifecycle & AgentStore contract',
+    status: 'VERIFIED',
+  },
+  {
+    number: '09',
+    name: 'Guardrails',
+    responsibility: 'Input, context, output, and tool-argument checks for injection, PII, secrets, banned topics, and URLs.',
+    devAdapter: 'Rule suite + checksum PII regexes',
+    prodAdapter: 'Rule suite (classifier & Presidio slots reserved)',
+    codePath: 'src/aiplatform/guardrails/service.py',
+    testPath: 'tests/guardrails/test_output_and_args.py',
+    verificationRow: 'Guardrails & safety corpus (258 cases)',
+    status: 'VERIFIED',
+  },
+  {
+    number: '10',
+    name: 'Cache & Router',
+    responsibility: 'Role- and corpus-scoped exact/semantic cache plus deterministic intent and tier routing.',
+    devAdapter: 'In-memory cache + RuleRouter',
+    prodAdapter: 'Redis cache + RuleRouter',
+    codePath: 'src/aiplatform/router/rules.py',
+    testPath: 'tests/integration/test_cache_router_api.py',
+    verificationRow: 'Exact/semantic caches & router eval',
+    status: 'VERIFIED',
+  },
+  {
+    number: '11',
+    name: 'Resilience & Fallbacks',
+    responsibility: 'Transient-only retries, per-model circuit breakers, tier fallback chains, no stream splicing, degraded RAG.',
+    devAdapter: 'ResilientLLMClient over FakeLLMProvider',
+    prodAdapter: 'ResilientLLMClient over LiteLLMClient',
+    codePath: 'src/aiplatform/resilience/fallback.py',
+    testPath: 'tests/resilience/test_resilience.py',
+    verificationRow: 'Milestone 6 (layer 11)',
+    status: 'PARTIAL',
+  },
+  {
+    number: '12',
+    name: 'Observability & Evals',
+    responsibility: 'Bounded Prometheus labels, per-layer spans, async request_metrics, public stats/evals, and 6-suite regression gate.',
+    devAdapter: 'In-memory spans + SQLite request_metrics',
+    prodAdapter: 'Postgres request_metrics + /v1/public/stats + /v1/public/evals',
+    codePath: 'src/aiplatform/observability/request_metrics.py',
+    testPath: 'tests/integration/test_public_stats_and_evals.py',
+    verificationRow: 'M3 request_metrics, public stats/evals & eval gate',
+    status: 'VERIFIED',
+  },
+];

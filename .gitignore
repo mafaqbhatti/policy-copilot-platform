@@ -13,7 +13,7 @@ build/
 *.db
 .coverage
 htmlcov/
-data/
+/data/
 evals/reports/*
 !evals/reports/live/
 !evals/reports/live/.gitkeep
