@@ -1,0 +1,102 @@
+# Render Blueprint for Policy Copilot Platform FastAPI backend.
+# Deploys are driven by GitHub Actions (.github/workflows/deploy.yml) via a Render deploy hook
+# (autoDeploy: false) so broken commits never reach production.
+# UNVERIFIED against a live Render account until deployed via docs/DEPLOY.md.
+
+services:
+  - type: web
+    name: policy-copilot-api
+    runtime: python
+    plan: free
+    autoDeploy: false
+    healthCheckPath: /healthz
+    buildCommand: >-
+      pip install --no-cache-dir uv==0.11.31 &&
+      uv sync --frozen --no-dev
+    startCommand: >-
+      .venv/bin/uvicorn aiplatform.bootstrap:build_app --factory
+      --host 0.0.0.0 --port $PORT
+      --proxy-headers --forwarded-allow-ips='*'
+      --timeout-graceful-shutdown 20
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.10"
+      - key: PYTHONPATH
+        value: "src:."
+      - key: AIPLATFORM_ENV
+        value: "prod"
+      - key: AIPLATFORM_AUTH_MODE
+        value: "oidc"
+      - key: AIPLATFORM_LLM_PROVIDER
+        value: "litellm"
+      - key: AIPLATFORM_DB_POOLER_MODE
+        value: "transaction"
+      - key: AIPLATFORM_DB_SSLMODE
+        value: "require"
+      - key: AIPLATFORM_DB_POOL_SIZE
+        value: "5"
+      - key: AIPLATFORM_DB_MAX_OVERFLOW
+        value: "5"
+      - key: AIPLATFORM_DB_POOL_RECYCLE_S
+        value: "1800"
+      - key: AIPLATFORM_DB_CONNECT_TIMEOUT_S
+        value: "10"
+      - key: AIPLATFORM_QUOTA_STORE
+        value: "sql"
+      - key: AIPLATFORM_USAGE_STORE
+        value: "sql"
+      - key: AIPLATFORM_DEMO_MODE
+        value: "true"
+      - key: AIPLATFORM_DEMO_PAUSED
+        value: "false"
+      - key: AIPLATFORM_DEMO_TENANT_ID
+        value: "acme"
+      - key: AIPLATFORM_MAX_OUTPUT_TOKENS
+        value: "512"
+      - key: AIPLATFORM_DAILY_TOKEN_QUOTA
+        value: "25000"
+      - key: AIPLATFORM_TENANT_DAILY_TOKEN_BUDGET
+        value: "200000"
+      - key: AIPLATFORM_CONVERSATION_RETENTION_DAYS
+        value: "7"
+      - key: AIPLATFORM_TRUSTED_PROXY_HOSTS
+        value: "127.0.0.1,10.0.0.0/8,172.16.0.0/12"
+      - key: AIPLATFORM_OIDC_AUDIENCE
+        value: "authenticated"
+      - key: AIPLATFORM_OIDC_TENANT_CLAIM
+        value: "app_metadata.tenant_id"
+      - key: AIPLATFORM_OIDC_ROLES_CLAIM
+        value: "app_metadata.roles"
+      - key: AIPLATFORM_OIDC_PROBE_CLAIM
+        value: "app_metadata.is_probe"
+      - key: AIPLATFORM_EMBEDDING_DIM
+        value: "1536"
+      # Fill these in Render Dashboard -> Environment (never commit secrets or account URLs):
+      - key: AIPLATFORM_DB_URL
+        sync: false
+      - key: AIPLATFORM_CORS_ORIGINS
+        sync: false
+      - key: AIPLATFORM_OIDC_ISSUER
+        sync: false
+      - key: AIPLATFORM_OIDC_JWKS_URL
+        sync: false
+      - key: AIPLATFORM_MODEL_FAST
+        sync: false
+      - key: AIPLATFORM_MODEL_STANDARD
+        sync: false
+      - key: AIPLATFORM_MODEL_STRONG
+        sync: false
+      - key: AIPLATFORM_EMBEDDING_MODEL
+        sync: false
+      - key: AIPLATFORM_MODEL_FALLBACKS_FAST
+        sync: false
+      - key: AIPLATFORM_MODEL_FALLBACKS_STANDARD
+        sync: false
+      - key: AIPLATFORM_MODEL_FALLBACKS_STRONG
+        sync: false
+      - key: AIPLATFORM_PRICE_TABLE_PATH
+        sync: false
+      - key: AIPLATFORM_METRICS_TOKEN
+        sync: false
+      # Add your LiteLLM provider API key variable (e.g. OPENAI_API_KEY / ANTHROPIC_API_KEY / OPENROUTER_API_KEY)
+      # in the Render Dashboard with a hard spend cap on the provider account.

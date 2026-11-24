@@ -209,3 +209,10 @@ GitHub Actions workflow (`.github/workflows`): UNVERIFIED, never executed.
 | WCAG 2.1 AA contrast across all 9 token pairs | VERIFIED | `cd web && npm run check:contrast` | All 9 pairs passed (6.70:1 to 17.74:1) |
 | Core frontend logic (`SseParser`, `reduceStreamEvent`, `evaluateRedaction`, personas, 12 layers) | VERIFIED (Node 24 direct TS execution) | `node <scratch>/verify_web_logic.mjs` | Passed all assertions |
 | `vitest run`, `vite build` (bundle size), and desktop/360 px browser screenshots | UNVERIFIED (local Windows host) | `cd web && npm run test && npm run build` | Blocked by Windows Application Control on `@rollup/rollup-win32-x64-msvc.node` (see Q-020). Wired to run in `.github/workflows/ci.yml` on `ubuntu-latest`. |
+
+### Live Deployment — M5 Deployment Config and CI/CD
+
+| Claim | Status | Command | Result |
+|---|---|---|---|
+| `render.yaml`, `web/vercel.json`, and `.github/workflows/{ci,deploy,keepwarm,probe}.yml` syntax, safety, and policy checks | VERIFIED (schema/YAML/JSON parsing); live cloud/GitHub execution UNVERIFIED | `.venv\Scripts\python.exe -m pytest tests/unit/test_deploy_configs.py -q` | 3 passed |
+| `Dockerfile` build | UNVERIFIED locally (Docker daemon not running); wired in `.github/workflows/ci.yml` | `docker build -t policy-copilot-platform:ci .` | See Q-020 and `docs/LIVE_VERIFICATION.md` |

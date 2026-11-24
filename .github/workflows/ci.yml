@@ -1,14 +1,80 @@
+# UNVERIFIED until executed on GitHub Actions.
 name: ci
+
 on:
   push:
+    branches: [main, live-deploy]
   pull_request:
+
+permissions:
+  contents: read
+
 jobs:
-  check:
+  backend:
+    name: Backend checks & offline eval gate
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
       - run: uv python install 3.12
       - run: uv sync --frozen
-      - run: make check
-      - run: make eval
+      - name: Ruff lint & format
+        run: make lint
+      - name: Mypy strict
+        run: make type
+      - name: Pytest suite
+        run: make test
+      - name: Offline eval gate
+        run: make eval
+
+  web:
+    name: Frontend checks & production build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run test
+      - run: npm run check:contrast
+      - run: npm run build
+
+  docker:
+    name: Docker image build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production image
+        run: docker build -t policy-copilot-platform:ci .
+
+  security:
+    name: Secret scan & dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Gitleaks secret scan
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: astral-sh/setup-uv@v5
+      - run: uv python install 3.12
+      - name: Python dependency audit (pip-audit)
+        run: uvx pip-audit --strict --progress-spinner off
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Frontend production dependency audit
+        working-directory: web
+        run: npm audit --omit=dev

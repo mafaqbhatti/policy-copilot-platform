@@ -2,8 +2,8 @@
 
 Single source of truth. Tick a task and commit in the same step.
 
-- Current milestone: Live deployment — M5 (Deployment config and CI/CD)
-- Next action: M5.1 `render.yaml`, `web/vercel.json`, GitHub Actions workflows, and `docs/DEPLOY.md`
+- Current milestone: Live deployment — M6 (Live verification kit)
+- Next action: M6.1 `scripts/smoke_live.py`, `scripts/loadtest_live.py`, `scripts/render_readme_metrics.py`, and `docs/LIVE_VERIFICATION.md`
 
 ## Live deployment
 
@@ -48,10 +48,10 @@ Single source of truth. Tick a task and commit in the same step.
 - [x] Frontend verification (`tsc --noEmit`, `eslint`, AA contrast, Node 24 logic check VERIFIED; `vitest`/`vite build`/browser screenshots marked UNVERIFIED locally due to Windows App Control on Rollup `.node` — see Q-020)
 
 ### M5: Deployment config and CI/CD
-- [ ] `render.yaml` (native Python, pinned version, frozen uv, uvicorn on `$PORT` with proxy headers, `/healthz`, CI deploy hook)
-- [ ] `web/vercel.json` (SPA rewrite + strict CSP for API and Supabase origins)
-- [ ] GitHub Actions: `ci.yml`, `deploy.yml`, `keepwarm.yml`, `probe.yml` (YAML validated; marked UNVERIFIED until run on GitHub)
-- [ ] `docs/DEPLOY.md` (exact ordered manual steps, env tables, spend limit, rollback, job-search push checklist)
+- [x] `render.yaml` (native Python, pinned version, frozen uv, uvicorn on `$PORT` with proxy headers, `/healthz`, CI deploy hook)
+- [x] `web/vercel.json` (SPA rewrite + strict CSP for API and Supabase origins)
+- [x] GitHub Actions: `ci.yml`, `deploy.yml`, `keepwarm.yml`, `probe.yml` (YAML validated; marked UNVERIFIED until run on GitHub)
+- [x] `docs/DEPLOY.md` (exact ordered manual steps, env tables, spend limit, rollback, job-search push checklist)
 
 ### M6: Live verification kit
 - [ ] `scripts/smoke_live.py` + local tests

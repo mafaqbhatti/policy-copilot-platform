@@ -1,0 +1,31 @@
+# UNVERIFIED until executed on GitHub Actions.
+# Keeps Render free tier warm and prevents Supabase free tier inactivity pause with one cheap read.
+# NOTE: GitHub Actions automatically disables scheduled workflows in repositories with no commits
+# for 60 days; re-enable in the Actions tab or trigger manually before a job-search push.
+name: keepwarm
+
+on:
+  schedule:
+    - cron: "*/14 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    name: Ping /healthz and /v1/public/config
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wake Render & run one lightweight public read
+        env:
+          LIVE_API_URL: ${{ secrets.LIVE_API_URL }}
+        run: |
+          if [ -z "$LIVE_API_URL" ]; then
+            echo "LIVE_API_URL secret not set; skipping keep-warm ping."
+            exit 0
+          fi
+          BASE="${LIVE_API_URL%/}"
+          curl --fail --silent --show-error --max-time 65 "$BASE/healthz" > /dev/null
+          curl --fail --silent --show-error --max-time 30 "$BASE/v1/public/config" > /dev/null
+          echo "Keep-warm OK for $BASE"
