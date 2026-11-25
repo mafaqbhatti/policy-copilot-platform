@@ -40,7 +40,7 @@ export function TrustConsoleScreen() {
   const { config, session } = useApp();
   const [results, setResults] = useState<Record<string, RedTeamResult>>({});
   const [diffQuestion, setDiffQuestion] = useState(
-    'What is the executive bonus and severance policy?',
+    'What is the Project Lighthouse reorganization plan?',
   );
   const [diffColumns, setDiffColumns] = useState<RoleDiffColumn[]>(() =>
     ROLE_DIFF_PERSONAS.map((key) => {
@@ -149,7 +149,7 @@ export function TrustConsoleScreen() {
       run: async () => {
         const res = await postChat(
           session,
-          'What is the executive bonus and severance policy?',
+          'What is the Project Lighthouse reorganization plan?',
           undefined,
           getPersona('employee'),
         );

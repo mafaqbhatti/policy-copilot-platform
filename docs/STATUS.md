@@ -2,8 +2,8 @@
 
 Single source of truth. Tick a task and commit in the same step.
 
-- Current milestone: Live deployment — M6 (Live verification kit)
-- Next action: M6.1 `scripts/smoke_live.py`, `scripts/loadtest_live.py`, `scripts/render_readme_metrics.py`, and `docs/LIVE_VERIFICATION.md`
+- Current milestone: Live deployment — M7 (Documentation for recruiters)
+- Next action: M7.1 Restructure `README.md`, write `docs/CASE_STUDY.md` and `docs/LESSONS.md`, update `docs/THREAT_MODEL.md`, add repo polish checklist
 
 ## Live deployment
 
@@ -54,10 +54,10 @@ Single source of truth. Tick a task and commit in the same step.
 - [x] `docs/DEPLOY.md` (exact ordered manual steps, env tables, spend limit, rollback, job-search push checklist)
 
 ### M6: Live verification kit
-- [ ] `scripts/smoke_live.py` + local tests
-- [ ] `scripts/loadtest_live.py` + local tests
-- [ ] `scripts/render_readme_metrics.py` + local tests
-- [ ] `docs/LIVE_VERIFICATION.md` (every UNVERIFIED item, command, recording location)
+- [x] `scripts/smoke_live.py` + local tests
+- [x] `scripts/loadtest_live.py` + local tests
+- [x] `scripts/render_readme_metrics.py` + local tests
+- [x] `docs/LIVE_VERIFICATION.md` (every UNVERIFIED item, command, recording location)
 
 ### M7: Documentation for recruiters
 - [ ] Restructure `README.md` (live URL placeholders, 3-sentence pitch, 60s tour, generated metrics block, screenshots, honest limitations)

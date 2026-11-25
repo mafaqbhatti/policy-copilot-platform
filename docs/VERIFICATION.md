@@ -216,3 +216,10 @@ GitHub Actions workflow (`.github/workflows`): UNVERIFIED, never executed.
 |---|---|---|---|
 | `render.yaml`, `web/vercel.json`, and `.github/workflows/{ci,deploy,keepwarm,probe}.yml` syntax, safety, and policy checks | VERIFIED (schema/YAML/JSON parsing); live cloud/GitHub execution UNVERIFIED | `.venv\Scripts\python.exe -m pytest tests/unit/test_deploy_configs.py -q` | 3 passed |
 | `Dockerfile` build | UNVERIFIED locally (Docker daemon not running); wired in `.github/workflows/ci.yml` | `docker build -t policy-copilot-platform:ci .` | See Q-020 and `docs/LIVE_VERIFICATION.md` |
+
+### Live Deployment — M6 Live Verification Kit
+
+| Claim | Status | Command | Result |
+|---|---|---|---|
+| `scripts/smoke_live.py` (all 11 checks), `scripts/loadtest_live.py` (cold-start + probe ramp), and `scripts/render_readme_metrics.py` (JSON-only README block, `Not yet measured` fallback) | VERIFIED locally against real seeded FastAPI app + mocked Supabase; live cloud run UNVERIFIED | `.venv\Scripts\python.exe -m pytest tests/integration/test_live_kit.py -q` | 2 passed (11/11 smoke checks, 0 loadtest errors) |
+| `docs/LIVE_VERIFICATION.md` lists every UNVERIFIED item and verification command | VERIFIED | Read `docs/LIVE_VERIFICATION.md` | 12 UNVERIFIED items mapped to exact commands |

@@ -19,9 +19,9 @@ interface RestrictedTopicRule {
 
 const RESTRICTED_TOPICS: readonly RestrictedTopicRule[] = [
   {
-    pattern: /\b(exec(utive)?|board|severance|bonus\s+pool|acquisition|m&a|project\s+aurora|c-suite|golden\s+parachute)\b/i,
+    pattern: /\b(exec(utive)?|board|severance|bonus\s+pool|acquisition|m&a|project\s+lighthouse|reorg(anization)?|compensation\s+band)\b/i,
     requiredRole: 'exec',
-    documentScope: 'Executive policy & compensation documents',
+    documentScope: 'Executive policy & reorganization documents',
   },
   {
     pattern: /\b(salary\s+band|payroll\s+audit|termination\s+checklist|pip\s+template)\b/i,
