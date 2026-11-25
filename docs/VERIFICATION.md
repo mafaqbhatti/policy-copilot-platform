@@ -223,3 +223,10 @@ GitHub Actions workflow (`.github/workflows`): UNVERIFIED, never executed.
 |---|---|---|---|
 | `scripts/smoke_live.py` (all 11 checks), `scripts/loadtest_live.py` (cold-start + probe ramp), and `scripts/render_readme_metrics.py` (JSON-only README block, `Not yet measured` fallback) | VERIFIED locally against real seeded FastAPI app + mocked Supabase; live cloud run UNVERIFIED | `.venv\Scripts\python.exe -m pytest tests/integration/test_live_kit.py -q` | 2 passed (11/11 smoke checks, 0 loadtest errors) |
 | `docs/LIVE_VERIFICATION.md` lists every UNVERIFIED item and verification command | VERIFIED | Read `docs/LIVE_VERIFICATION.md` | 12 UNVERIFIED items mapped to exact commands |
+
+### Live Deployment — M7 Recruiter Documentation
+
+| Claim | Status | Command | Result |
+|---|---|---|---|
+| `docs/THREAT_MODEL.md` rows 1–29 (5 new live-deploy threats) all map to existing tests with zero `PLANNED` rows | VERIFIED | `.venv\Scripts\python.exe -m pytest tests/unit/test_threat_model_doc.py -q` | 2 passed |
+| `README.md` metrics block generated strictly from committed JSON files (`Not yet measured` for un-run live items) | VERIFIED | `.venv\Scripts\python.exe scripts/render_readme_metrics.py` | Updated `<!-- METRICS:START --> ... <!-- METRICS:END -->` |

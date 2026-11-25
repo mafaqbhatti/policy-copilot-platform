@@ -2,8 +2,8 @@
 
 Single source of truth. Tick a task and commit in the same step.
 
-- Current milestone: Live deployment — M7 (Documentation for recruiters)
-- Next action: M7.1 Restructure `README.md`, write `docs/CASE_STUDY.md` and `docs/LESSONS.md`, update `docs/THREAT_MODEL.md`, add repo polish checklist
+- Current milestone: Live deployment — M8 (Final checks)
+- Next action: Run full final check suite, offline eval gate, web checks, and local secret scan
 
 ## Live deployment
 
@@ -60,10 +60,10 @@ Single source of truth. Tick a task and commit in the same step.
 - [x] `docs/LIVE_VERIFICATION.md` (every UNVERIFIED item, command, recording location)
 
 ### M7: Documentation for recruiters
-- [ ] Restructure `README.md` (live URL placeholders, 3-sentence pitch, 60s tour, generated metrics block, screenshots, honest limitations)
-- [ ] Write `docs/CASE_STUDY.md` and `docs/LESSONS.md`
-- [ ] Add new `docs/THREAT_MODEL.md` rows mapped to passing tests (doc-consistency test passes)
-- [ ] Add repo polish checklist (description, topics, pinned repo, v1.0.0 release notes)
+- [x] Restructure `README.md` (live URL placeholders, 3-sentence pitch, 60s tour, generated metrics block, screenshots, honest limitations)
+- [x] Write `docs/CASE_STUDY.md` and `docs/LESSONS.md`
+- [x] Add new `docs/THREAT_MODEL.md` rows mapped to passing tests (doc-consistency test passes)
+- [x] Add repo polish checklist (description, topics, pinned repo, v1.0.0 release notes)
 
 ### M8: Final checks
 - [ ] Run full verification (`ruff`, `mypy`/CI note, `pytest`, offline eval gate, web checks, local secret scan)
