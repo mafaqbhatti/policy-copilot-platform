@@ -45,7 +45,7 @@ Single source of truth. Tick a task and commit in the same step.
 - [x] Screen 4: Live metrics and evals (from public endpoints, provenance, negative control, honest n=0 empty state)
 - [x] Screen 5: Architecture (12 layers from one data file linking to code, tests, VERIFICATION)
 - [x] Required states (cold-start waking with progress/retry, demo paused, quota reached, signed out) + a11y + AA contrast script + 360 px responsive
-- [x] Frontend verification (`tsc --noEmit`, `eslint`, AA contrast, Node 24 logic check VERIFIED; `vitest`/`vite build`/browser screenshots marked UNVERIFIED locally due to Windows App Control on Rollup `.node` — see Q-020)
+- [x] Frontend verification (`tsc --noEmit`, `eslint`, AA contrast 9/9, `vitest run` 9/9, `vite build` 320.35 kB / 99.32 kB gzip VERIFIED via `@rollup/wasm-node`; browser screenshots pending Chrome remote debugging)
 
 ### M5: Deployment config and CI/CD
 - [x] `render.yaml` (native Python, pinned version, frozen uv, uvicorn on `$PORT` with proxy headers, `/healthz`, CI deploy hook)

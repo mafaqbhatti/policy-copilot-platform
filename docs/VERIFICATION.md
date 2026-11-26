@@ -208,7 +208,9 @@ GitHub Actions workflow (`.github/workflows`): UNVERIFIED, never executed.
 | ESLint static analysis (`src` + `scripts`) | VERIFIED | `cd web && npm run lint` (`eslint src scripts`) | exit 0; 0 errors, 0 warnings |
 | WCAG 2.1 AA contrast across all 9 token pairs | VERIFIED | `cd web && npm run check:contrast` | All 9 pairs passed (6.70:1 to 17.74:1) |
 | Core frontend logic (`SseParser`, `reduceStreamEvent`, `evaluateRedaction`, personas, 12 layers) | VERIFIED (Node 24 direct TS execution) | `node <scratch>/verify_web_logic.mjs` | Passed all assertions |
-| `vitest run`, `vite build` (bundle size), and desktop/360 px browser screenshots | UNVERIFIED (local Windows host) | `cd web && npm run test && npm run build` | Blocked by Windows Application Control on `@rollup/rollup-win32-x64-msvc.node` (see Q-020). Wired to run in `.github/workflows/ci.yml` on `ubuntu-latest`. |
+| `vitest run` (SSE parser, event reducer, redaction logic, persona switching) | VERIFIED | `cd web && npm run test` (via `@rollup/wasm-node`) | 3 test files, 9 passed |
+| `vite build` production bundle | VERIFIED | `cd web && npm run build` | built in 2.84s; `index.js` 320.35 kB (gzip 99.32 kB), `index.css` 11.08 kB (gzip 2.46 kB), `index.html` 0.72 kB |
+| Desktop (1280×800) & 360 px browser screenshots | UNVERIFIED (Chrome remote debugging not enabled) | Open `http://localhost:5173` in Chrome with remote debugging enabled or capture manually into `docs/screenshots/` | Both local servers started (`127.0.0.1:8000` + `5173`); Chrome DevTools MCP could not connect without `DevToolsActivePort` |
 
 ### Live Deployment — M5 Deployment Config and CI/CD
 
