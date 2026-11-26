@@ -1,0 +1,13 @@
+title = "Policy Copilot Platform Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+# Allowlist intentional synthetic secret-shaped fixtures used exclusively to test
+# PII/secret redaction guardrails. Real secrets must NEVER be committed anywhere.
+[allowlist]
+description = "Synthetic guardrail test fixtures only"
+paths = [
+  '''^evals/datasets/safety\.jsonl$''',
+  '''^tests/''',
+]

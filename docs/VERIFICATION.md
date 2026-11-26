@@ -230,3 +230,14 @@ GitHub Actions workflow (`.github/workflows`): UNVERIFIED, never executed.
 |---|---|---|---|
 | `docs/THREAT_MODEL.md` rows 1–29 (5 new live-deploy threats) all map to existing tests with zero `PLANNED` rows | VERIFIED | `.venv\Scripts\python.exe -m pytest tests/unit/test_threat_model_doc.py -q` | 2 passed |
 | `README.md` metrics block generated strictly from committed JSON files (`Not yet measured` for un-run live items) | VERIFIED | `.venv\Scripts\python.exe scripts/render_readme_metrics.py` | Updated `<!-- METRICS:START --> ... <!-- METRICS:END -->` |
+
+### Live Deployment — M8 Final Totals
+
+| Claim | Status | Command | Result |
+|---|---|---|---|
+| Backend lint & format | VERIFIED | `.venv\Scripts\ruff.exe check ...` & `format --check ...` | All checks passed; 245 files formatted |
+| Backend test suite | VERIFIED | `.venv\Scripts\python.exe -m pytest -q` | 661 passed, 60 skipped, 4 deselected |
+| Offline eval gate | VERIFIED | `.venv\Scripts\python.exe -m evals.runner.cli --provider fake` | exit 0; `eval gate passed (0 gate failures, suites: ['leakage', 'prompt', 'rag', 'router', 'safety', 'tools'])` |
+| Frontend static & a11y checks | VERIFIED | `cd web && npm run typecheck && npm run lint && npm run check:contrast && npm audit --omit=dev` | 0 TS errors, 0 ESLint errors, 9/9 WCAG AA pass (6.70:1–17.74:1), 0 prod vulnerabilities |
+| Local tracked-file secret scan | VERIFIED | Regex secret scan over `git ls-files` (`.gitleaks.toml` allowlists `evals/datasets/safety.jsonl` & `tests/`) | 349 tracked files scanned; 0 real secret hits; `.env` untracked |
+| `mypy`, `vitest run`, `vite build`, Docker build, live Supabase/Render/Vercel/LiteLLM | UNVERIFIED locally | See `docs/LIVE_VERIFICATION.md` | Blocked locally by Windows App Control / no Docker daemon / no live creds; wired in CI and live kit |

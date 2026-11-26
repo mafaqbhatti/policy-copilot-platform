@@ -2,8 +2,8 @@
 
 Single source of truth. Tick a task and commit in the same step.
 
-- Current milestone: Live deployment — M8 (Final checks)
-- Next action: Run full final check suite, offline eval gate, web checks, and local secret scan
+- Current milestone: Live deployment — M8 (Complete)
+- Next action: Operator manual live deployment per docs/DEPLOY.md and docs/LIVE_VERIFICATION.md
 
 ## Live deployment
 
@@ -66,8 +66,8 @@ Single source of truth. Tick a task and commit in the same step.
 - [x] Add repo polish checklist (description, topics, pinned repo, v1.0.0 release notes)
 
 ### M8: Final checks
-- [ ] Run full verification (`ruff`, `mypy`/CI note, `pytest`, offline eval gate, web checks, local secret scan)
-- [ ] Confirm clean `git status` and commit history; write final report
+- [x] Run full verification (`ruff`, `mypy`/CI note, `pytest`, offline eval gate, web checks, local secret scan)
+- [x] Confirm clean `git status` and commit history; write final report
 
 ## Milestone 0: Scaffold, layers 01 and 02
 - [x] git init, repo directory layout
