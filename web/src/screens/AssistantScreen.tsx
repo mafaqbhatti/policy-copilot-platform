@@ -322,7 +322,7 @@ export function AssistantScreen() {
                   style={{
                     margin: 0,
                     padding: '10px 12px',
-                    background: 'var(--color-sky)',
+                    background: 'var(--color-aqua-soft)',
                     borderLeft: '3px solid var(--color-signal)',
                     fontSize: '0.875rem',
                   }}

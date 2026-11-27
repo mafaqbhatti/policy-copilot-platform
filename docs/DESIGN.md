@@ -14,20 +14,18 @@ Policy Copilot Platform is not a consumer chatbot or a SaaS landing page. Its vi
 - **Structural borders over soft-shadow cards:** Surfaces are separated by crisp 1 px rules and deliberate spacing rather than floating drop-shadow boxes.
 - **Zero fabricated numbers:** When `/v1/public/stats` returns `n = 0` or `/v1/public/evals` has no live run yet, the UI renders an explicit empty state explaining what command populates it.
 
-## 3. Color System (Soft Blue UI Palette + Audit Crimson)
+## 3. Color System (3 Core Colors: White, `#457B9D`, `#A8DADC`)
 
-Adopted the calming Soft Blue UI palette (`#F1FAEE`, `#D6EAF8`, `#A8DADC`, `#457B9D`, `#1D3557`) paired with crisp white ledger surfaces (`#FFFFFF`) and high-contrast Audit Crimson (`#991B1B`) for refusals and blocks. Every pairing is verified automatically by `node web/scripts/check-contrast.mjs` against WCAG 2.1 AA (>= 4.5:1).
+Focused strictly on 3 visual UI colors — default White (`#FFFFFF`), Steel Cerulean (`#457B9D`), and Calm Aqua (`#A8DADC`) from the Soft Blue UI palette — paired with neutral reading ink (`#1E293B` / `#475569`) and semantic Audit Crimson (`#991B1B`) strictly for refusals/guardrail blocks. Every pair is verified automatically by `node web/scripts/check-contrast.mjs` against WCAG 2.1 AA (>= 4.5:1).
 
 | Token | Name | Hex | Role |
 |---|---|---|---|
-| `--color-ground` | Soft Mint Ice | `#F1FAEE` | Calm outer workspace background |
-| `--color-surface` | Ledger Surface | `#FFFFFF` | Reading panels, forms, drawers |
-| `--color-sky` | Sky Mist | `#D6EAF8` | Notice bar, user prompt bubbles, table headers, citation chips |
-| `--color-aqua` | Calm Aqua | `#A8DADC` | Active nav indicator on navy header, role tags, structural accents |
-| `--color-signal` | Steel Cerulean | `#457B9D` | Primary action buttons, links, active borders |
-| `--color-ink` | Deep Navy | `#1D3557` | Top navigation bar, headings, primary text, Redaction Bar fill |
-| `--color-muted` | Deep Steel | `#3D5A73` | Secondary metadata & captions |
-| `--color-crimson` | Audit Crimson | `#991B1B` | Refusals, guardrail blocks, denied decisions, Redaction Bar stripe |
+| `--color-surface` / `--color-ground` | White | `#FFFFFF` | Clean white workspace ground and panels |
+| `--color-signal` | Steel Cerulean | `#457B9D` | Top navigation bar, primary action buttons, links, active borders |
+| `--color-aqua` | Calm Aqua | `#A8DADC` | Soft aqua notice bar, prompt deck, tags, table headers, borders |
+| `--color-ink` | Neutral Ink | `#1E293B` | Body prose, headings, Redaction Bar fill |
+| `--color-muted` | Muted Slate | `#475569` | Secondary captions |
+| `--color-crimson` | Audit Crimson | `#991B1B` | Semantic blocks, refusals, errors only |
 
 ## 4. Typography Roles (2 Families)
 

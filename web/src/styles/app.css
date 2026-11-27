@@ -1,4 +1,4 @@
-/* Application layout & component styles — Soft Blue UI Palette via tokens.css */
+/* Application layout & component styles — 3-color system: #FFFFFF, #457B9D, #A8DADC */
 
 .skip-link {
   position: absolute;
@@ -19,13 +19,14 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  background: var(--color-surface);
 }
 
-/* Deep Navy top navigation bar (#1D3557) with Aqua (#A8DADC) & Mint (#F1FAEE) accents */
+/* Steel Cerulean (#457B9D) top bar with White & Calm Aqua (#A8DADC) */
 .topbar {
-  background: var(--color-ink);
-  color: var(--color-ground);
-  border-bottom: 3px solid var(--color-signal);
+  background: var(--color-signal);
+  color: var(--color-surface);
+  border-bottom: 3px solid var(--color-aqua);
 }
 
 .topbar-inner {
@@ -76,7 +77,7 @@
   padding: 6px 11px;
   border-radius: var(--radius-sm);
   text-decoration: none;
-  color: var(--color-sky);
+  color: var(--color-surface);
   font-size: var(--text-label);
   font-weight: 500;
   border: 1px solid transparent;
@@ -85,13 +86,13 @@
 
 .nav-link:hover {
   color: var(--color-surface);
-  background: color-mix(in srgb, var(--color-signal) 45%, var(--color-ink));
+  background: var(--color-signal-dark);
 }
 
 .nav-link.active {
   color: var(--color-ink);
-  background: var(--color-aqua);
-  border-color: var(--color-aqua);
+  background: var(--color-surface);
+  border-color: var(--color-surface);
   font-weight: 600;
 }
 
@@ -103,27 +104,28 @@
 }
 
 .topbar-controls .muted {
-  color: var(--color-sky);
+  color: var(--color-surface);
 }
 
 .topbar .btn {
-  background: color-mix(in srgb, var(--color-signal) 35%, var(--color-ink));
+  background: var(--color-signal-dark);
   border-color: var(--color-aqua);
   color: var(--color-surface);
 }
 
 .topbar .btn:hover:not(:disabled) {
-  background: var(--color-signal);
+  background: var(--color-surface);
+  color: var(--color-signal);
 }
 
 .topbar .tag {
-  background: var(--color-sky);
+  background: var(--color-aqua);
   border-color: var(--color-aqua);
   color: var(--color-ink);
 }
 
 .topbar .tag-signal {
-  background: var(--color-aqua);
+  background: var(--color-surface);
   border-color: var(--color-aqua);
   color: var(--color-ink);
 }
@@ -144,9 +146,9 @@
   font-weight: 500;
 }
 
-/* Sky Mist notice strip (#D6EAF8) */
+/* Soft Aqua notice strip */
 .notice-strip {
-  background: var(--color-sky);
+  background: var(--color-aqua-soft);
   border-bottom: 1px solid var(--color-aqua);
 }
 
@@ -179,7 +181,7 @@
 
 .banner-signal {
   border-color: var(--color-signal);
-  background: var(--color-sky);
+  background: var(--color-aqua-soft);
   color: var(--color-ink);
 }
 
@@ -251,7 +253,7 @@
   align-items: center;
   gap: var(--space-2);
   padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--color-rule);
+  border-bottom: 1px solid var(--color-aqua);
   margin-bottom: var(--space-3);
 }
 
@@ -272,7 +274,7 @@
 }
 
 .btn:hover:not(:disabled) {
-  background: var(--color-sky);
+  background: var(--color-aqua-soft);
   border-color: var(--color-signal);
 }
 
@@ -288,8 +290,8 @@
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--color-ink);
-  border-color: var(--color-ink);
+  background: var(--color-signal-dark);
+  border-color: var(--color-signal-dark);
 }
 
 .btn-danger {
@@ -337,7 +339,7 @@
   background: var(--color-ink);
   color: var(--color-surface);
   border-radius: var(--radius-sm);
-  border-left: 4px solid var(--color-crimson);
+  border-left: 4px solid var(--color-aqua);
   margin: var(--space-3) 0;
 }
 
@@ -349,16 +351,16 @@
 
 .redaction-detail {
   font-size: var(--text-label);
-  color: var(--color-sky);
+  color: var(--color-aqua);
 }
 
-/* Tags & status labels (sentence case, body face — never tracked all-caps) */
+/* Tags & status labels */
 .tag {
   display: inline-block;
   padding: 2px 9px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--color-aqua);
-  background: var(--color-sky);
+  background: var(--color-aqua-soft);
   color: var(--color-ink);
   font-size: 0.8125rem;
   font-weight: 500;
@@ -378,7 +380,7 @@
 
 /* Role-tailored prompt chips */
 .prompt-deck {
-  background: var(--color-signal-tint);
+  background: var(--color-aqua-soft);
   border: 1px solid var(--color-aqua);
   border-radius: var(--radius-sm);
   padding: var(--space-3);
@@ -415,7 +417,7 @@
 }
 
 .prompt-chip:hover:not(:disabled) {
-  background: var(--color-sky);
+  background: var(--color-aqua-mid);
   border-color: var(--color-signal);
 }
 
@@ -441,8 +443,8 @@
 }
 
 .chip-kind-unanswerable {
-  background: var(--color-sky);
-  color: var(--color-ink);
+  background: var(--color-signal);
+  color: var(--color-surface);
 }
 
 /* Assistant thread */
@@ -455,7 +457,7 @@
 
 .message-item {
   padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--color-rule);
+  border-bottom: 1px solid var(--color-aqua);
 }
 
 .message-item:last-child {
@@ -464,7 +466,7 @@
 }
 
 .user-bubble {
-  background: var(--color-sky);
+  background: var(--color-aqua-soft);
   border-left: 3px solid var(--color-signal);
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
@@ -491,7 +493,7 @@
   margin: 0 2px;
   border: 1px solid var(--color-signal);
   border-radius: var(--radius-sm);
-  background: var(--color-sky);
+  background: var(--color-aqua-soft);
   color: var(--color-ink);
   font-weight: 600;
   font-size: 0.8125rem;
@@ -515,7 +517,7 @@
   flex-direction: column;
   gap: var(--space-2);
   padding-top: var(--space-3);
-  border-top: 1px solid var(--color-rule);
+  border-top: 1px solid var(--color-aqua);
 }
 
 .composer-actions {
@@ -542,14 +544,14 @@
 .ledger-table td {
   text-align: left;
   padding: 10px 12px;
-  border-bottom: 1px solid var(--color-rule);
+  border-bottom: 1px solid var(--color-aqua);
   vertical-align: top;
 }
 
 .ledger-table th {
   color: var(--color-ink);
   font-weight: 600;
-  background: var(--color-sky);
+  background: var(--color-aqua-soft);
 }
 
 .kv-grid {
@@ -562,7 +564,7 @@
   padding: var(--space-3);
   border: 1px solid var(--color-aqua);
   border-radius: var(--radius-sm);
-  background: var(--color-ground);
+  background: var(--color-aqua-soft);
 }
 
 .kv-label {
@@ -580,7 +582,7 @@
 .hash-block {
   font-family: var(--font-mono);
   font-size: var(--text-code);
-  background: var(--color-ground);
+  background: var(--color-aqua-soft);
   border: 1px solid var(--color-aqua);
   border-radius: var(--radius-sm);
   padding: var(--space-2) var(--space-3);
@@ -626,14 +628,14 @@
   text-align: left;
   border: 1px solid var(--color-aqua);
   border-radius: var(--radius-sm);
-  background: var(--color-ground);
+  background: var(--color-surface);
   cursor: pointer;
   transition: background-color 120ms ease, border-color 120ms ease;
 }
 
 .persona-btn:hover {
   border-color: var(--color-signal);
-  background: var(--color-sky);
+  background: var(--color-aqua-soft);
 }
 
 .stack {

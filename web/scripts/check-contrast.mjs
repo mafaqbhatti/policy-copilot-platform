@@ -38,18 +38,14 @@ function contrast(a, b) {
 }
 
 const pairs = [
-  ['navy ink on surface', '--color-ink', '--color-surface', 4.5],
-  ['navy ink on mint ground', '--color-ink', '--color-ground', 4.5],
-  ['navy ink on sky mist', '--color-ink', '--color-sky', 4.5],
-  ['navy ink on calm aqua', '--color-ink', '--color-aqua', 4.5],
-  ['muted steel on surface', '--color-muted', '--color-surface', 4.5],
-  ['muted steel on mint ground', '--color-muted', '--color-ground', 4.5],
-  ['steel cerulean on surface', '--color-signal', '--color-surface', 4.5],
-  ['surface on steel cerulean (primary btn)', '--color-surface', '--color-signal', 4.5],
-  ['sky mist on navy header', '--color-sky', '--color-ink', 4.5],
-  ['surface on navy (redaction bar)', '--color-surface', '--color-ink', 4.5],
-  ['crimson on surface', '--color-crimson', '--color-surface', 4.5],
-  ['crimson on mint ground', '--color-crimson', '--color-ground', 4.5],
+  ['ink on white surface', '--color-ink', '--color-surface', 4.5],
+  ['ink on calm aqua (#A8DADC)', '--color-ink', '--color-aqua', 4.5],
+  ['muted on white surface', '--color-muted', '--color-surface', 4.5],
+  ['steel cerulean (#457B9D) on white', '--color-signal', '--color-surface', 4.5],
+  ['white on steel cerulean (#457B9D)', '--color-surface', '--color-signal', 4.5],
+  ['white on redaction bar ink', '--color-surface', '--color-ink', 4.5],
+  ['calm aqua on redaction bar ink', '--color-aqua', '--color-ink', 4.5],
+  ['crimson on white surface', '--color-crimson', '--color-surface', 4.5],
 ];
 
 let failed = 0;
@@ -63,7 +59,7 @@ for (const [label, fgKey, bgKey, minRatio] of pairs) {
   }
   const ratio = contrast(fg, bg);
   const pass = ratio >= minRatio;
-  console.log(`${pass ? 'PASS' : 'FAIL'} ${label.padEnd(40)} ${ratio.toFixed(2)}:1 (min ${minRatio}:1)`);
+  console.log(`${pass ? 'PASS' : 'FAIL'} ${label.padEnd(36)} ${ratio.toFixed(2)}:1 (min ${minRatio}:1)`);
   if (!pass) failed += 1;
 }
 

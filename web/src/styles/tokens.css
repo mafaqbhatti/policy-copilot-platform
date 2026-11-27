@@ -1,24 +1,25 @@
 /* Hallmark v2.0.0 | scope: app | custom-tokens | genre: modern-minimal | signature: role-redaction-bar */
-/* Critique: Soft Blue UI calm palette (#F1FAEE, #D6EAF8, #A8DADC, #457B9D, #1D3557) + Audit Crimson (#991B1B). */
+/* Critique: 3-color calm palette — White (#FFFFFF), Steel Cerulean (#457B9D), Calm Aqua (#A8DADC). */
 
 :root {
-  /* Soft Blue UI Palette + Surface & Audit Crimson — verified WCAG 2.1 AA */
-  --color-ground: #F1FAEE;   /* Soft Mint Ice — calm outer workspace */
-  --color-surface: #FFFFFF;  /* Crisp Ledger Surface */
-  --color-sky: #D6EAF8;      /* Sky Mist — notice bar, evidence quotes, soft highlights */
-  --color-aqua: #A8DADC;     /* Calm Aqua — accents, active header indicator, role tags */
-  --color-signal: #457B9D;   /* Steel Cerulean — primary buttons, links, citations */
-  --color-ink: #1D3557;      /* Deep Navy — header bar, headings, body ink, Redaction Bar */
-  --color-muted: #3D5A73;    /* Deep Steel — secondary text & table headers (WCAG AA) */
-  --color-crimson: #991B1B;  /* Audit Crimson — blocks, refusals, errors */
+  /* 3 core UI colors requested by user */
+  --color-surface: #FFFFFF;  /* Default white (ground & panels) */
+  --color-ground: #FFFFFF;   /* Default white */
+  --color-signal: #457B9D;   /* Steel Cerulean — header, primary buttons, links, citations */
+  --color-aqua: #A8DADC;     /* Calm Aqua — soft surfaces, tags, borders, table headers */
 
-  /* Derived structural rules & subtle tints */
-  --color-rule: color-mix(in srgb, var(--color-signal) 22%, var(--color-surface));
-  --color-rule-strong: color-mix(in srgb, var(--color-ink) 28%, var(--color-surface));
-  --color-signal-tint: color-mix(in srgb, var(--color-sky) 65%, var(--color-surface));
-  --color-aqua-tint: color-mix(in srgb, var(--color-aqua) 38%, var(--color-surface));
-  --color-crimson-tint: color-mix(in srgb, var(--color-crimson) 8%, var(--color-surface));
-  --color-ink-soft: color-mix(in srgb, var(--color-sky) 45%, var(--color-surface));
+  /* Neutral reading ink & semantic block/error accent (WCAG 2.1 AA) */
+  --color-ink: #1E293B;      /* Neutral readable body text & Redaction Bar */
+  --color-muted: #475569;    /* Secondary caption ink */
+  --color-crimson: #991B1B;  /* Semantic refusal / guardrail block accent only */
+
+  /* Subtle tints derived strictly from White, #457B9D, and #A8DADC */
+  --color-aqua-soft: color-mix(in srgb, var(--color-aqua) 28%, var(--color-surface));
+  --color-aqua-mid: color-mix(in srgb, var(--color-aqua) 55%, var(--color-surface));
+  --color-signal-dark: color-mix(in srgb, var(--color-signal) 82%, var(--color-ink));
+  --color-rule: color-mix(in srgb, var(--color-aqua) 85%, var(--color-signal));
+  --color-rule-strong: color-mix(in srgb, var(--color-signal) 45%, var(--color-surface));
+  --color-crimson-tint: color-mix(in srgb, var(--color-crimson) 7%, var(--color-surface));
 
   /* Typography (2 families) */
   --font-sans: 'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
