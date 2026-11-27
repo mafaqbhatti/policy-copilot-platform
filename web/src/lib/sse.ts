@@ -5,7 +5,6 @@
 
 export interface CitationInfo {
   number: number;
-  doc_id: string;
   chunk_id: string;
   title: string;
   source: string;

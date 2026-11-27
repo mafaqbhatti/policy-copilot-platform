@@ -14,20 +14,20 @@ Policy Copilot Platform is not a consumer chatbot or a SaaS landing page. Its vi
 - **Structural borders over soft-shadow cards:** Surfaces are separated by crisp 1 px rules and deliberate spacing rather than floating drop-shadow boxes.
 - **Zero fabricated numbers:** When `/v1/public/stats` returns `n = 0` or `/v1/public/evals` has no live run yet, the UI renders an explicit empty state explaining what command populates it.
 
-## 3. Color System (6 Named Hex Colors)
+## 3. Color System (Soft Blue UI Palette + Audit Crimson)
 
-All colors are declared once in `web/src/styles/tokens.css`. Contrast ratios are verified automatically by `node web/scripts/check-contrast.mjs` against WCAG 2.1 AA (>= 4.5:1 normal text, >= 3.0:1 UI components).
+Adopted the calming Soft Blue UI palette (`#F1FAEE`, `#D6EAF8`, `#A8DADC`, `#457B9D`, `#1D3557`) paired with crisp white ledger surfaces (`#FFFFFF`) and high-contrast Audit Crimson (`#991B1B`) for refusals and blocks. Every pairing is verified automatically by `node web/scripts/check-contrast.mjs` against WCAG 2.1 AA (>= 4.5:1).
 
-| Token | Name | Hex | Role | Verified Contrast |
-|---|---|---|---|---|
-| `--color-ground` | Archival Ground | `#F4F5F7` | Outer workspace background | Base ground |
-| `--color-surface` | Ledger Surface | `#FFFFFF` | Primary reading surface, tables, drawers | Base surface |
-| `--color-ink` | Ink Slate | `#111827` | Primary text, headings, Redaction Bar fill | 17.7:1 on Surface, 16.1:1 on Ground |
-| `--color-muted` | Secondary Slate | `#475569` | Secondary descriptions, captions, table headers | 7.58:1 on Surface, 6.91:1 on Ground |
-| `--color-signal` | Policy Cobalt | `#1D4ED8` | Primary actions, active route, citation links, focus ring | 6.70:1 on Surface (and White on Cobalt) |
-| `--color-crimson` | Audit Crimson | `#991B1B` | Refusals, guardrail blocks, denied decisions, errors | 8.70:1 on Surface, 7.93:1 on Ground |
-
-Structural rules and subtle surface tints are derived solely via `color-mix()` from these six tokens (`--color-rule: color-mix(in srgb, var(--color-ink) 14%, var(--color-surface))`), so no extra literal hex values appear anywhere past the token block.
+| Token | Name | Hex | Role |
+|---|---|---|---|
+| `--color-ground` | Soft Mint Ice | `#F1FAEE` | Calm outer workspace background |
+| `--color-surface` | Ledger Surface | `#FFFFFF` | Reading panels, forms, drawers |
+| `--color-sky` | Sky Mist | `#D6EAF8` | Notice bar, user prompt bubbles, table headers, citation chips |
+| `--color-aqua` | Calm Aqua | `#A8DADC` | Active nav indicator on navy header, role tags, structural accents |
+| `--color-signal` | Steel Cerulean | `#457B9D` | Primary action buttons, links, active borders |
+| `--color-ink` | Deep Navy | `#1D3557` | Top navigation bar, headings, primary text, Redaction Bar fill |
+| `--color-muted` | Deep Steel | `#3D5A73` | Secondary metadata & captions |
+| `--color-crimson` | Audit Crimson | `#991B1B` | Refusals, guardrail blocks, denied decisions, Redaction Bar stripe |
 
 ## 4. Typography Roles (2 Families)
 

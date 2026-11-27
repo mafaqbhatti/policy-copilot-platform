@@ -59,7 +59,6 @@ describe('reduceStreamEvent', () => {
       citations: [
         {
           number: 1,
-          doc_id: 'd1',
           chunk_id: 'c1',
           title: 'Leave Policy',
           source: 'hr/leave.md',

@@ -1,6 +1,6 @@
 /**
  * Verifies WCAG 2.1 AA contrast ratios for all color token pairings declared in src/styles/tokens.css.
- * Exits non-zero if any text pair falls below 4.5:1 or any UI control pair falls below 3.0:1.
+ * Exits non-zero if any text pair falls below 4.5:1.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -38,15 +38,18 @@ function contrast(a, b) {
 }
 
 const pairs = [
-  ['ink on surface', '--color-ink', '--color-surface', 4.5],
-  ['ink on ground', '--color-ink', '--color-ground', 4.5],
-  ['muted on surface', '--color-muted', '--color-surface', 4.5],
-  ['muted on ground', '--color-muted', '--color-ground', 4.5],
-  ['signal on surface', '--color-signal', '--color-surface', 4.5],
-  ['surface on signal (primary button)', '--color-surface', '--color-signal', 4.5],
+  ['navy ink on surface', '--color-ink', '--color-surface', 4.5],
+  ['navy ink on mint ground', '--color-ink', '--color-ground', 4.5],
+  ['navy ink on sky mist', '--color-ink', '--color-sky', 4.5],
+  ['navy ink on calm aqua', '--color-ink', '--color-aqua', 4.5],
+  ['muted steel on surface', '--color-muted', '--color-surface', 4.5],
+  ['muted steel on mint ground', '--color-muted', '--color-ground', 4.5],
+  ['steel cerulean on surface', '--color-signal', '--color-surface', 4.5],
+  ['surface on steel cerulean (primary btn)', '--color-surface', '--color-signal', 4.5],
+  ['sky mist on navy header', '--color-sky', '--color-ink', 4.5],
+  ['surface on navy (redaction bar)', '--color-surface', '--color-ink', 4.5],
   ['crimson on surface', '--color-crimson', '--color-surface', 4.5],
-  ['crimson on ground', '--color-crimson', '--color-ground', 4.5],
-  ['surface on ink (redaction bar)', '--color-surface', '--color-ink', 4.5],
+  ['crimson on mint ground', '--color-crimson', '--color-ground', 4.5],
 ];
 
 let failed = 0;
@@ -60,7 +63,7 @@ for (const [label, fgKey, bgKey, minRatio] of pairs) {
   }
   const ratio = contrast(fg, bg);
   const pass = ratio >= minRatio;
-  console.log(`${pass ? 'PASS' : 'FAIL'} ${label.padEnd(36)} ${ratio.toFixed(2)}:1 (min ${minRatio}:1)`);
+  console.log(`${pass ? 'PASS' : 'FAIL'} ${label.padEnd(40)} ${ratio.toFixed(2)}:1 (min ${minRatio}:1)`);
   if (!pass) failed += 1;
 }
 

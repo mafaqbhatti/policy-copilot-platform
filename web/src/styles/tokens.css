@@ -1,21 +1,24 @@
 /* Hallmark v2.0.0 | scope: app | custom-tokens | genre: modern-minimal | signature: role-redaction-bar */
-/* Critique: daylight compliance ledger, 6 named hex colors, zero shadow-card grids, zero eyebrows. */
+/* Critique: Soft Blue UI calm palette (#F1FAEE, #D6EAF8, #A8DADC, #457B9D, #1D3557) + Audit Crimson (#991B1B). */
 
 :root {
-  /* 6 named hex colors — see docs/DESIGN.md */
-  --color-ground: #F4F5F7;
-  --color-surface: #FFFFFF;
-  --color-ink: #111827;
-  --color-muted: #475569;
-  --color-signal: #1D4ED8;
-  --color-crimson: #991B1B;
+  /* Soft Blue UI Palette + Surface & Audit Crimson — verified WCAG 2.1 AA */
+  --color-ground: #F1FAEE;   /* Soft Mint Ice — calm outer workspace */
+  --color-surface: #FFFFFF;  /* Crisp Ledger Surface */
+  --color-sky: #D6EAF8;      /* Sky Mist — notice bar, evidence quotes, soft highlights */
+  --color-aqua: #A8DADC;     /* Calm Aqua — accents, active header indicator, role tags */
+  --color-signal: #457B9D;   /* Steel Cerulean — primary buttons, links, citations */
+  --color-ink: #1D3557;      /* Deep Navy — header bar, headings, body ink, Redaction Bar */
+  --color-muted: #3D5A73;    /* Deep Steel — secondary text & table headers (WCAG AA) */
+  --color-crimson: #991B1B;  /* Audit Crimson — blocks, refusals, errors */
 
-  /* Derived structural rules & subtle tints (zero extra literal hex values) */
-  --color-rule: color-mix(in srgb, var(--color-ink) 14%, var(--color-surface));
-  --color-rule-strong: color-mix(in srgb, var(--color-ink) 26%, var(--color-surface));
-  --color-signal-tint: color-mix(in srgb, var(--color-signal) 9%, var(--color-surface));
+  /* Derived structural rules & subtle tints */
+  --color-rule: color-mix(in srgb, var(--color-signal) 22%, var(--color-surface));
+  --color-rule-strong: color-mix(in srgb, var(--color-ink) 28%, var(--color-surface));
+  --color-signal-tint: color-mix(in srgb, var(--color-sky) 65%, var(--color-surface));
+  --color-aqua-tint: color-mix(in srgb, var(--color-aqua) 38%, var(--color-surface));
   --color-crimson-tint: color-mix(in srgb, var(--color-crimson) 8%, var(--color-surface));
-  --color-ink-soft: color-mix(in srgb, var(--color-ink) 6%, var(--color-surface));
+  --color-ink-soft: color-mix(in srgb, var(--color-sky) 45%, var(--color-surface));
 
   /* Typography (2 families) */
   --font-sans: 'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
@@ -29,8 +32,8 @@
   --text-code: 0.8125rem;
 
   /* Geometry */
-  --radius-sm: 4px;
-  --radius-md: 6px;
+  --radius-sm: 5px;
+  --radius-md: 8px;
   --container-max: 1240px;
   --space-1: 4px;
   --space-2: 8px;

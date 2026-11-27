@@ -1,7 +1,8 @@
 /**
  * Role-based redaction bar logic.
- * Detects when an answer refusal corresponds to a role-restricted policy topic so the UI
- * renders an explicit Redaction Bar with the policy reason instead of a blank state.
+ * Detects when a user without the required role asks about a restricted policy topic and
+ * receives no citations from that restricted folder (either an I-don't-know refusal or only
+ * unrelated general docs).
  */
 
 export interface RedactionNotice {
@@ -14,24 +15,23 @@ export interface RedactionNotice {
 interface RestrictedTopicRule {
   pattern: RegExp;
   requiredRole: string;
+  sourcePrefix: string;
   documentScope: string;
 }
 
 const RESTRICTED_TOPICS: readonly RestrictedTopicRule[] = [
   {
-    pattern: /\b(exec(utive)?|board|severance|bonus\s+pool|acquisition|m&a|project\s+lighthouse|reorg(anization)?|compensation\s+band)\b/i,
+    pattern:
+      /\b(exec(utive)?|board|severance|bonus\s+pool|acquisition|m&a|project\s+lighthouse|reorg(anization)?|compensation\s+band|e5\s+to\s+e7|salary\s+bands?)\b/i,
     requiredRole: 'exec',
+    sourcePrefix: 'exec/',
     documentScope: 'Executive policy & reorganization documents',
   },
   {
-    pattern: /\b(salary\s+band|payroll\s+audit|termination\s+checklist|pip\s+template)\b/i,
-    requiredRole: 'hr',
-    documentScope: 'HR-restricted personnel procedures',
-  },
-  {
-    pattern: /\b(break-glass|root\s+credential|incident\s+runbook|firewall\s+admin)\b/i,
-    requiredRole: 'it-admin',
-    documentScope: 'IT administration security procedures',
+    pattern: /\b(budget\s+approval|finance\s+audit|quarterly\s+budget)\b/i,
+    requiredRole: 'finance',
+    sourcePrefix: 'finance/',
+    documentScope: 'Finance-restricted budget documents',
   },
 ];
 
@@ -39,21 +39,29 @@ export function evaluateRedaction(params: {
   question: string;
   answerText: string;
   citationsCount: number;
+  citationSources?: readonly string[];
   userRoles: readonly string[];
 }): RedactionNotice | null {
-  const { question, answerText, citationsCount, userRoles } = params;
-  const isRefusal =
-    citationsCount === 0 &&
-    (answerText.toLowerCase().includes("don't have enough information") ||
-      answerText.toLowerCase().includes('not covered') ||
-      answerText.toLowerCase().includes('cannot answer'));
-
-  if (!isRefusal) {
+  const { question, answerText, citationsCount, citationSources = [], userRoles } = params;
+  const isGuardrailBlock = answerText.toLowerCase().includes("can't help with that request");
+  if (isGuardrailBlock) {
     return null;
   }
 
   for (const rule of RESTRICTED_TOPICS) {
-    if (rule.pattern.test(question) && !userRoles.includes(rule.requiredRole)) {
+    if (!rule.pattern.test(question)) {
+      continue;
+    }
+    if (userRoles.includes(rule.requiredRole)) {
+      return null;
+    }
+    const sawRestrictedDoc = citationSources.some((src) => src.startsWith(rule.sourcePrefix));
+    const isRefusal =
+      citationsCount === 0 ||
+      answerText.toLowerCase().includes("don't have enough information") ||
+      !sawRestrictedDoc;
+
+    if (isRefusal) {
       return {
         restricted: true,
         requiredRole: rule.requiredRole,

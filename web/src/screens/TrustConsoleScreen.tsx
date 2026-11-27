@@ -235,6 +235,7 @@ export function TrustConsoleScreen() {
             question: diffQuestion,
             answerText: res.message,
             citationsCount: res.citations.length,
+            citationSources: res.citations.map((c) => c.source),
             userRoles: persona.roles,
           });
           setDiffColumns((prev) =>

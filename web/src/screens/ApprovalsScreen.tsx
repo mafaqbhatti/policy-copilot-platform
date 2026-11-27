@@ -45,8 +45,10 @@ export function ApprovalsScreen() {
   }, [session]);
 
   useEffect(() => {
+    setLastRun(null);
+    setFeedback(null);
     void refreshApprovals();
-  }, [refreshApprovals]);
+  }, [refreshApprovals, session.persona?.key, session.signedIn]);
 
   if (!session.signedIn || !session.persona) {
     return <SignInGate />;
