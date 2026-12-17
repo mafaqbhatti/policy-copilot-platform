@@ -106,7 +106,7 @@ Cross-cutting: multi-tenancy (`tenant_id` on every table and query plus PostgreS
 Needs Python 3.12 and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-git clone https://github.com/M-Afaq-Bhatti/policy-copilot-platform.git
+git clone https://github.com/mafaqbhatti/policy-copilot-platform.git
 cd policy-copilot-platform
 cp .env.example .env     # works as-is: dev adapters and the demo model
 make install             # uv sync --frozen (pinned lock file)
@@ -199,7 +199,7 @@ Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2, PostgreSQL 16 (row level securi
 
 ## Author
 
-Built by **M. Afaq Bhatti** ([GitHub](https://github.com/M-Afaq-Bhatti)), CS student at COMSATS University Islamabad, as a portfolio project on production AI engineering.
+Built by **M. Afaq Bhatti** ([GitHub](https://github.com/mafaqbhatti)), CS student at COMSATS University Islamabad, as a portfolio project on production AI engineering.
 
 ## License
 
