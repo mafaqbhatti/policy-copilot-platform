@@ -130,7 +130,7 @@ def postgres_ddl_statements(
     """Return the exact ordered list of idempotent PostgreSQL DDL statements."""
     if embedding_dim < 2:
         raise ValueError(f"embedding_dim must be >= 2 (got {embedding_dim})")
-    dialect = postgresql.dialect()
+    dialect = postgresql.dialect()  # type: ignore[no-untyped-call]
     stmts: list[str] = []
 
     if use_pgvector and include_extension:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import time
 import uuid
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -106,7 +106,7 @@ async def chat(
     store: PromptStore = state.prompt_store
     tenants: TenantConfigProvider = state.tenant_configs
     rm: RequestMetricsWriter | None = getattr(state, "request_metrics", None)
-    traffic = "probe" if ctx.is_probe else "visitor"
+    traffic: Literal["visitor", "probe"] = "probe" if ctx.is_probe else "visitor"
 
     composed = compose_system_prompt(store, tenants.get(ctx.tenant_id), settings.default_prompt_id)
     conversation_id = body.conversation_id or uuid.uuid4().hex

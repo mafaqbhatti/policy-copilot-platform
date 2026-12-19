@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import time
 import uuid
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
@@ -107,7 +107,7 @@ async def start_run(body: AgentRunRequest, request: Request, ctx: LimitedCtx) ->
     bundle = _bundle(request)
     started = time.monotonic()
     rm: RequestMetricsWriter | None = getattr(state, "request_metrics", None)
-    traffic = "probe" if ctx.is_probe else "visitor"
+    traffic: Literal["visitor", "probe"] = "probe" if ctx.is_probe else "visitor"
     await authorize(state, ctx, "chat")
     if len(body.message) > state.settings.max_input_chars:
         raise HTTPException(status_code=413, detail="message too long")
