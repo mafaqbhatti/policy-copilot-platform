@@ -14,6 +14,9 @@ BEGIN
     IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'postgres') THEN
         EXECUTE 'GRANT aiplatform_app TO postgres';
     END IF;
+    IF EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'extensions') THEN
+        EXECUTE 'GRANT USAGE ON SCHEMA extensions TO aiplatform_app';
+    END IF;
 END $$;
 
 CREATE TABLE IF NOT EXISTS agent_runs (

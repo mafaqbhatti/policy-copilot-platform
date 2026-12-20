@@ -101,6 +101,9 @@ def _app_role_block() -> str:
         "    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'postgres') THEN\n"
         "        EXECUTE 'GRANT __ROLE__ TO postgres';\n"
         "    END IF;\n"
+        "    IF EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'extensions') THEN\n"
+        "        EXECUTE 'GRANT USAGE ON SCHEMA extensions TO __ROLE__';\n"
+        "    END IF;\n"
         "END $$;"
     )
     return template.replace("__ROLE__", APP_ROLE)

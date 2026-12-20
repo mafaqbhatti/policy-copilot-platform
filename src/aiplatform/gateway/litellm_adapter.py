@@ -11,10 +11,13 @@ from __future__ import annotations
 
 import importlib
 import json
+import os
 import time
 import uuid
 from collections.abc import AsyncIterator, Sequence
 from typing import Any, Literal, overload
+
+import httpx
 
 from aiplatform.gateway.pricing import PriceTable
 from aiplatform.gateway.types import (
@@ -94,11 +97,22 @@ class LiteLLMClient:
         litellm_module: Any | None = None,
         embedding_dim: int | None = None,
     ) -> None:
-        self._litellm: Any = (
-            litellm_module if litellm_module is not None else importlib.import_module("litellm")
-        )
+        self._litellm: Any = litellm_module
+        self._import_error: ImportError | None = None
+        if self._litellm is None:
+            try:
+                self._litellm = importlib.import_module("litellm")
+            except ImportError as exc:
+                self._import_error = exc
         self._prices = price_table
         self._embedding_dim = embedding_dim
+
+    def _require_litellm(self) -> Any:
+        if self._litellm is None:
+            if self._import_error is not None:
+                raise self._import_error
+            raise ImportError("litellm is not installed")
+        return self._litellm
 
     # --- error normalization ----------------------------------------------
     def _normalize(self, exc: Exception, model: str) -> LLMError:
@@ -181,9 +195,10 @@ class LiteLLMClient:
             kwargs["stream"] = True
             kwargs["stream_options"] = {"include_usage": True}
             return self._stream(kwargs, params.model, request_id)
+        ll = self._require_litellm()
         started = time.monotonic()
         try:
-            raw = await self._litellm.acompletion(**kwargs)
+            raw = await ll.acompletion(**kwargs)
         except Exception as exc:
             raise self._normalize(exc, params.model) from exc
         latency_ms = (time.monotonic() - started) * 1000.0
@@ -215,9 +230,10 @@ class LiteLLMClient:
     async def _stream(
         self, kwargs: dict[str, Any], model: str, request_id: str
     ) -> AsyncIterator[LLMChunk]:
+        ll = self._require_litellm()
         delivered = False
         try:
-            response = await self._litellm.acompletion(**kwargs)
+            response = await ll.acompletion(**kwargs)
             async for part in response:
                 delivered = True
                 choice = part.choices[0] if part.choices else None
@@ -255,9 +271,76 @@ class LiteLLMClient:
                 raise LLMStreamInterrupted(str(exc), provider=self.name, model=model) from exc
             raise self._normalize(exc, model) from exc
 
+    async def _embed_gemini_rest(
+        self, texts: Sequence[str], *, model: str, timeout_s: float
+    ) -> EmbeddingResponse:
+        """Pure-Python Gemini REST embeddings fallback when litellm native DLLs cannot load."""
+        api_key = (
+            os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or ""
+        ).strip()
+        if not api_key:
+            raise LLMBadRequestError(
+                "GEMINI_API_KEY is required for Gemini embeddings",
+                provider=self.name,
+                model=model,
+            )
+        model_id = model.removeprefix("gemini/").removeprefix("models/")
+        url = (
+            f"https://generativelanguage.googleapis.com/v1beta/models/{model_id}:batchEmbedContents"
+        )
+        started = time.monotonic()
+        vectors: list[list[float]] = []
+        prompt_tokens = 0
+        try:
+            async with httpx.AsyncClient(timeout=timeout_s) as client:
+                for i in range(0, len(texts), 100):
+                    batch = texts[i : i + 100]
+                    reqs: list[dict[str, Any]] = []
+                    for text in batch:
+                        entry: dict[str, Any] = {
+                            "model": f"models/{model_id}",
+                            "content": {"parts": [{"text": text}]},
+                        }
+                        if self._embedding_dim is not None:
+                            entry["outputDimensionality"] = self._embedding_dim
+                        reqs.append(entry)
+                    resp = await client.post(
+                        url,
+                        headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+                        json={"requests": reqs},
+                    )
+                    if resp.status_code == 429:
+                        raise LLMRateLimitError(resp.text, provider=self.name, model=model)
+                    if resp.status_code >= 500:
+                        raise LLMServerError(resp.text, provider=self.name, model=model)
+                    if resp.status_code >= 400:
+                        raise LLMBadRequestError(resp.text, provider=self.name, model=model)
+                    payload = resp.json()
+                    for item in payload.get("embeddings", []):
+                        vectors.append([float(x) for x in item.get("values", [])])
+                    usage_meta = payload.get("usageMetadata") or {}
+                    prompt_tokens += int(usage_meta.get("promptTokenCount") or 0)
+        except LLMError:
+            raise
+        except httpx.TimeoutException as exc:
+            raise LLMTimeoutError(str(exc), provider=self.name, model=model) from exc
+        except httpx.HTTPError as exc:
+            raise LLMServerError(str(exc), provider=self.name, model=model) from exc
+        return EmbeddingResponse(
+            vectors=vectors,
+            usage=Usage(prompt_tokens=prompt_tokens),
+            provider=self.name,
+            model=model,
+            latency_ms=(time.monotonic() - started) * 1000.0,
+            request_id=f"emb-{uuid.uuid4().hex[:12]}",
+        )
+
     async def embed(
         self, texts: Sequence[str], *, model: str, timeout_s: float = 30.0
     ) -> EmbeddingResponse:
+        if self._litellm is None and model.startswith("gemini/"):
+            return await self._embed_gemini_rest(texts, model=model, timeout_s=timeout_s)
+        ll = self._require_litellm()
         started = time.monotonic()
         kwargs: dict[str, Any] = {
             "model": model,
@@ -267,7 +350,7 @@ class LiteLLMClient:
         if self._embedding_dim is not None:
             kwargs["dimensions"] = self._embedding_dim
         try:
-            raw = await self._litellm.aembedding(**kwargs)
+            raw = await ll.aembedding(**kwargs)
         except Exception as exc:
             raise self._normalize(exc, model) from exc
         vectors = [list(map(float, item["embedding"])) for item in raw.data]
