@@ -59,6 +59,10 @@ BEGIN
         GRANT USAGE ON SCHEMA public TO supabase_auth_admin;
         GRANT SELECT ON TABLE public.profiles TO supabase_auth_admin;
     END IF;
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
+        GRANT USAGE ON SCHEMA public TO service_role;
+        GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.profiles TO service_role;
+    END IF;
 END $$;
 
 CREATE OR REPLACE FUNCTION public.custom_access_token_hook(event JSONB)

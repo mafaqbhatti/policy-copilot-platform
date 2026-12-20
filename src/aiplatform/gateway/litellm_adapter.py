@@ -88,12 +88,17 @@ class LiteLLMClient:
     name = "litellm"
 
     def __init__(
-        self, *, price_table: PriceTable | None = None, litellm_module: Any | None = None
+        self,
+        *,
+        price_table: PriceTable | None = None,
+        litellm_module: Any | None = None,
+        embedding_dim: int | None = None,
     ) -> None:
         self._litellm: Any = (
             litellm_module if litellm_module is not None else importlib.import_module("litellm")
         )
         self._prices = price_table
+        self._embedding_dim = embedding_dim
 
     # --- error normalization ----------------------------------------------
     def _normalize(self, exc: Exception, model: str) -> LLMError:
@@ -254,8 +259,15 @@ class LiteLLMClient:
         self, texts: Sequence[str], *, model: str, timeout_s: float = 30.0
     ) -> EmbeddingResponse:
         started = time.monotonic()
+        kwargs: dict[str, Any] = {
+            "model": model,
+            "input": list(texts),
+            "timeout": timeout_s,
+        }
+        if self._embedding_dim is not None:
+            kwargs["dimensions"] = self._embedding_dim
         try:
-            raw = await self._litellm.aembedding(model=model, input=list(texts), timeout=timeout_s)
+            raw = await self._litellm.aembedding(**kwargs)
         except Exception as exc:
             raise self._normalize(exc, model) from exc
         vectors = [list(map(float, item["embedding"])) for item in raw.data]

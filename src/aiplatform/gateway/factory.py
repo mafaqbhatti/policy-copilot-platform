@@ -26,7 +26,7 @@ def build_llm_client(settings: Settings) -> LLMClient:
         return DemoLLMProvider(price_table=prices)
     from aiplatform.gateway.litellm_adapter import LiteLLMClient
 
-    return LiteLLMClient(price_table=prices)
+    return LiteLLMClient(price_table=prices, embedding_dim=settings.embedding_dim)
 
 
 def build_resilient_client(settings: Settings, inner: LLMClient | None = None) -> LLMClient:

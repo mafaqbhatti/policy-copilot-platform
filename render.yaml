@@ -70,7 +70,7 @@ services:
       - key: AIPLATFORM_OIDC_PROBE_CLAIM
         value: "app_metadata.is_probe"
       - key: AIPLATFORM_EMBEDDING_DIM
-        value: "1536"
+        value: "768"
       # Fill these in Render Dashboard -> Environment (never commit secrets or account URLs):
       - key: AIPLATFORM_DB_URL
         sync: false

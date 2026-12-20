@@ -23,7 +23,7 @@ from sqlalchemy.schema import CreateIndex, CreateTable
 from aiplatform.db.schema import TENANT_TABLES, metadata
 
 APP_ROLE = "aiplatform_app"
-DEFAULT_MIGRATION_EMBEDDING_DIM = 1536
+DEFAULT_MIGRATION_EMBEDDING_DIM = 768
 _VECTOR_DIM_RE = re.compile(r"^vector\((\d+)\)$")
 
 

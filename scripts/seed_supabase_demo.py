@@ -118,9 +118,10 @@ def seed_supabase_demo(
 
     headers = {
         "apikey": service_role_key,
-        "Authorization": f"Bearer {service_role_key}",
         "Content-Type": "application/json",
     }
+    if not service_role_key.startswith("sb_secret_"):
+        headers["Authorization"] = f"Bearer {service_role_key}"
     owns = client is None
     http = client or httpx.Client(timeout=timeout_s)
     created = 0
