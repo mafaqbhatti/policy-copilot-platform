@@ -23,7 +23,13 @@
 [Quickstart](#quickstart-local-no-api-key) ·
 [Docs](#documentation)
 
-> **Watch the 34-second motion-graphics walkthrough:** [`media/policy-copilot-linkedin.mp4`](media/policy-copilot-linkedin.mp4)
+<br/>
+
+<a href="media/policy-copilot-linkedin.mp4">
+  <img src="docs/screenshots/demo.gif" alt="Policy Copilot Platform — 12-second animated overview showing SQL RBAC, automatic role redaction, pre-LLM prompt injection blocking, SHA-256 human approval with HTTP 403 self-approval refusal, and verified benchmarks" width="100%" />
+</a>
+
+<sub><b>12-second live platform overview</b> — SQL Row-Level Security · Automatic Redaction · 4-Stage Guardrails · SHA-256 Human Approvals · 661 Passing Tests · <a href="media/policy-copilot-linkedin.mp4">Watch full narrated 1080p walkthrough (34s MP4)</a></sub>
 
 </div>
 
