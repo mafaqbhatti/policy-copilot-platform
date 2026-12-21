@@ -9,6 +9,7 @@ All litellm types stay inside this file; callers only see normalized gateway typ
 
 from __future__ import annotations
 
+import asyncio
 import importlib
 import json
 import os
@@ -304,11 +305,20 @@ class LiteLLMClient:
                         if self._embedding_dim is not None:
                             entry["outputDimensionality"] = self._embedding_dim
                         reqs.append(entry)
-                    resp = await client.post(
-                        url,
-                        headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
-                        json={"requests": reqs},
-                    )
+                    resp: httpx.Response | None = None
+                    for attempt in range(4):
+                        resp = await client.post(
+                            url,
+                            headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+                            json={"requests": reqs},
+                        )
+                        if resp.status_code != 429 or attempt == 3:
+                            break
+                        retry_after = self._retry_after(resp)
+                        await asyncio.sleep(
+                            retry_after if retry_after is not None else 4.0 * (2**attempt)
+                        )
+                    assert resp is not None
                     if resp.status_code == 429:
                         raise LLMRateLimitError(resp.text, provider=self.name, model=model)
                     if resp.status_code >= 500:
