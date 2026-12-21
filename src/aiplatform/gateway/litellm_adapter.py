@@ -135,7 +135,7 @@ class LiteLLMClient:
         return LLMBadRequestError(str(exc), provider=self.name, model=model)
 
     @staticmethod
-    def _retry_after(exc: Exception) -> float | None:
+    def _retry_after(exc: Exception | httpx.Response) -> float | None:
         # VERIFY: header location on litellm exceptions (exc.headers vs exc.response.headers)
         headers = getattr(exc, "headers", None)
         if headers is None:
