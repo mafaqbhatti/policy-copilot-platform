@@ -68,12 +68,12 @@ Open **[policy-copilot-web.vercel.app](https://policy-copilot-web.vercel.app)** 
 
 ```mermaid
 flowchart LR
-    U[Browser: React 19 + TS<br/>Vercel · policy-copilot-web] -->|ES256 Auth JWT| SA[Supabase Auth<br/>profiles + custom_access_token_hook]
-    U -->|Bearer JWT + direct SSE| API[FastAPI Backend · Python 3.12<br/>Vercel Fluid Compute · fra1]
-    API -->|Supavisor Pooler :6543<br/>SET LOCAL ROLE + FORCE RLS + pgvector| DB[(Supabase PostgreSQL 17<br/>17/17 tables anon-locked)]
-    API -->|3 chat tiers + 768-dim embeddings| LLM[Google Gemini 2.5<br/>via LiteLLM + Fallbacks]
-    API -. bounded async queue .-> MET[(request_metrics)]
-    MET --> PUB[/v1/public/stats & /evals<br/>visitor vs probe separated]
+    U["Browser: React 19 + TS<br/>Vercel · policy-copilot-web"] -->|ES256 Auth JWT| SA["Supabase Auth<br/>profiles + custom_access_token_hook"]
+    U -->|Bearer JWT + direct SSE| API["FastAPI Backend · Python 3.12<br/>Vercel Fluid Compute · fra1"]
+    API -->|Supavisor Pooler :6543<br/>SET LOCAL ROLE + FORCE RLS + pgvector| DB[("Supabase PostgreSQL 17<br/>17/17 tables anon-locked")]
+    API -->|3 chat tiers + 768-dim embeddings| LLM["Google Gemini 2.5<br/>via LiteLLM + Fallbacks"]
+    API -. bounded async queue .-> MET[("request_metrics")]
+    MET --> PUB["/v1/public/stats & /evals<br/>visitor vs probe separated"]
 ```
 
 ### Core Engineering Decisions
