@@ -26,7 +26,11 @@ def build_knowledge(settings: Settings) -> KnowledgeRepository:
     if engine.dialect.name == "postgresql":
         from aiplatform.retrieval.postgres_repo import PostgresKnowledgeRepository
 
-        return PostgresKnowledgeRepository(engine, embedding_dim=settings.embedding_dim)
+        return PostgresKnowledgeRepository(
+            engine,
+            embedding_dim=settings.embedding_dim,
+            create_schema=settings.env != "prod",
+        )
     raise ValueError(f"unsupported database: {engine.dialect.name}")
 
 
