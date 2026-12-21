@@ -133,7 +133,9 @@ class PostgresKnowledgeRepository(SqlKnowledgeRepository):
 
         def work(conn: Connection) -> list[ScoredChunk]:
             self._scope(conn, access.tenant_id)
-            distance: Any = sa.literal_column("chunks.embedding_vec <=> CAST(:qv AS vector)")
+            distance: Any = sa.literal_column("chunks.embedding_vec").op("<=>")(
+                sa.text("CAST(:qv AS vector)")
+            )
             stmt = (
                 self._visible_select(access)
                 .add_columns((1 - distance).label("vector_score"))
