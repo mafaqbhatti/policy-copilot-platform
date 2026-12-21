@@ -130,12 +130,18 @@ def build_metrics_markdown(
 
     if load is not None and load_path is not None:
         lat = load.get("latency_ms", {})
+        ttft = load.get("ttft_ms") or {}
+        ttft_part = (
+            f"; stream TTFT p50 **{ttft.get('p50')} ms**, p95 **{ttft.get('p95')} ms**"
+            if ttft.get("p50") is not None
+            else ""
+        )
         rows.append(
             (
                 f"Live probe load ramp ({load.get('date', load_path.stem)})",
                 f"cold start **{load.get('cold_start_ms')} ms**; "
                 f"steady p50 **{lat.get('p50')} ms**, p95 **{lat.get('p95')} ms**, "
-                f"p99 **{lat.get('p99')} ms**, errors **{load.get('error_count')}** "
+                f"p99 **{lat.get('p99')} ms**{ttft_part}, errors **{load.get('error_count')}** "
                 f"(n={load.get('requests_succeeded')})",
                 f"`docs/metrics/{load_path.name}` (traffic_source=`probe`)",
             )

@@ -1,0 +1,23 @@
+{
+  "api_url": "https://policy-copilot-api.vercel.app",
+  "cold_start_ms": 20546.54,
+  "concurrency": 3,
+  "date": "2026-12-21",
+  "duration_s": 31.692,
+  "error_count": 0,
+  "generated_at": "2026-12-21T10:58:29.241708+00:00",
+  "latency_ms": {
+    "p50": 3121.42,
+    "p95": 15062.72,
+    "p99": 22730.67
+  },
+  "quota_limit_hit": false,
+  "requests_attempted": 12,
+  "requests_succeeded": 12,
+  "traffic_source": "probe",
+  "ttft_ms": {
+    "n": 4,
+    "p50": 4008.78,
+    "p95": 6905.27
+  }
+}

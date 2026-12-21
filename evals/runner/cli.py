@@ -10,12 +10,14 @@ import argparse
 import asyncio
 import json
 import sys
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from aiplatform.gateway import FakeLLMProvider
 from aiplatform.gateway.base import LLMClient
+from aiplatform.gateway.types import EmbeddingResponse
 from evals.runner.datasets import RagCase, load_rag_cases
 from evals.runner.gate import (
     check_thresholds,
@@ -64,14 +66,36 @@ def print_summary(report: RagEvalReport) -> None:
             print(f"  {f['id']}: {', '.join(f['problems'])} | {f['question']}")
 
 
+class _CachingEmbedClient:
+    """In-run embedding cache so multi-threshold sweeps embed each unique query once."""
+
+    def __init__(self, inner: LLMClient) -> None:
+        self._inner = inner
+        self.name = inner.name
+        self._cache: dict[tuple[str, tuple[str, ...]], EmbeddingResponse] = {}
+
+    async def chat(self, *args: Any, **kwargs: Any) -> Any:
+        return await self._inner.chat(*args, **kwargs)
+
+    async def embed(
+        self, texts: Sequence[str], *, model: str, timeout_s: float = 30.0
+    ) -> EmbeddingResponse:
+        key = (model, tuple(texts))
+        cached = self._cache.get(key)
+        if cached is not None:
+            return cached
+        resp = await self._inner.embed(texts, model=model, timeout_s=timeout_s)
+        self._cache[key] = resp
+        return resp
+
+
 def make_llm(provider: str) -> LLMClient:
     if provider == "fake":
         return FakeLLMProvider(embed_dim=EMBED_DIM)
-    # VERIFY: live provider path is untested in the sandbox (no API keys).
     from aiplatform.config import get_settings
     from aiplatform.gateway import build_llm_client
 
-    return build_llm_client(get_settings())
+    return _CachingEmbedClient(build_llm_client(get_settings()))  # type: ignore[return-value]
 
 
 def _model_metadata(provider: str) -> dict[str, Any]:

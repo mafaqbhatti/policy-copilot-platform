@@ -46,6 +46,7 @@ def run_live_loadtest(
     *,
     requests_count: int = 12,
     concurrency: int = 3,
+    stream_requests: int = 5,
     auth_mode: str = "oidc",
     supabase_url: str = "",
     supabase_anon_key: str = "",
@@ -118,6 +119,36 @@ def run_live_loadtest(
                 except Exception:
                     errors += 1
         total_s = round(time.perf_counter() - t_ramp, 3)
+
+        # Step 4: measure streaming TTFT (time to first token frame on /v1/chat/stream)
+        ttft_samples: list[float] = []
+        for idx in range(max(0, stream_requests)):
+            prompt = DEFAULT_PROMPTS[idx % len(DEFAULT_PROMPTS)]
+            t_stream = time.perf_counter()
+            try:
+                with http.stream(
+                    "POST", f"{base}/v1/chat/stream", headers=headers, json={"message": prompt}
+                ) as resp:
+                    if resp.status_code >= 400:
+                        if resp.status_code == 429:
+                            quota_stopped = True
+                        errors += 1
+                        continue
+                    for line in resp.iter_lines():
+                        if not line.startswith("data:"):
+                            continue
+                        raw = line[5:].strip()
+                        if not raw:
+                            continue
+                        try:
+                            evt = json.loads(raw)
+                        except json.JSONDecodeError:
+                            continue
+                        if isinstance(evt, dict) and evt.get("type") == "token":
+                            ttft_samples.append((time.perf_counter() - t_stream) * 1000.0)
+                            break
+            except Exception:
+                errors += 1
     finally:
         if owns:
             http.close()
@@ -139,6 +170,11 @@ def run_live_loadtest(
             "p95": _pct(latencies, 95),
             "p99": _pct(latencies, 99),
         },
+        "ttft_ms": {
+            "n": len(ttft_samples),
+            "p50": _pct(ttft_samples, 50),
+            "p95": _pct(ttft_samples, 95),
+        },
         "error_count": errors,
         "quota_limit_hit": quota_stopped,
     }
@@ -153,6 +189,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--api-url", default=os.environ.get("LIVE_API_URL", ""))
     parser.add_argument("--requests", type=int, default=12)
     parser.add_argument("--concurrency", type=int, default=3)
+    parser.add_argument("--stream-requests", type=int, default=5)
     parser.add_argument("--auth-mode", choices=["oidc", "dev_header"], default="oidc")
     parser.add_argument("--supabase-url", default=os.environ.get("SUPABASE_URL", ""))
     parser.add_argument("--supabase-anon-key", default=os.environ.get("SUPABASE_ANON_KEY", ""))
@@ -180,6 +217,7 @@ def main(argv: list[str] | None = None) -> int:
         args.api_url,
         requests_count=args.requests,
         concurrency=args.concurrency,
+        stream_requests=args.stream_requests,
         auth_mode=args.auth_mode,
         supabase_url=args.supabase_url,
         supabase_anon_key=args.supabase_anon_key,
@@ -187,10 +225,12 @@ def main(argv: list[str] | None = None) -> int:
         probe_password=args.probe_password,
         out_dir=args.out_dir,
     )
+    ttft = report.get("ttft_ms", {})
     print(
         f"wrote {out_path} cold_start_ms={report['cold_start_ms']} "
         f"p50={report['latency_ms']['p50']} p95={report['latency_ms']['p95']} "
-        f"p99={report['latency_ms']['p99']} errors={report['error_count']}"
+        f"p99={report['latency_ms']['p99']} ttft_p50={ttft.get('p50')} "
+        f"ttft_p95={ttft.get('p95')} errors={report['error_count']}"
     )
     return 1 if report["error_count"] > 0 else 0
 

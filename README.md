@@ -117,9 +117,11 @@ flowchart LR
 | Offline prompt contract | pass rate **1.0** (broken prompt fails gate at 0.429) | `evals/baselines/offline.json` |
 | Offline guardrails (258 cases) | FP rate **0.0**; block rate dev **0.898**, holdout **0.6452** | `evals/baselines/offline.json` (heuristic rules) |
 | Offline tool & router eval | tool arg accuracy **1.0**, unsafe selections **0**, router under-routing **0.0** | `evals/baselines/offline.json` (keyword planner) |
-| Live provider eval (`make eval-live`) | Not yet measured | Run `make eval-live` with live keys -> `evals/reports/live/<date>.json` |
-| Live probe load test (`scripts/loadtest_live.py`) | Not yet measured | Run `python scripts/loadtest_live.py` -> `docs/metrics/loadtest_<date>.json` |
+| Live provider eval (2026-12-21) | recall@5 **1.0**, citation validity **1.0**, leaks **0.0** (broken ACL: 26) | `evals/reports/live/2026-12-21.json` (model: `gemini/gemini-2.5-flash`, embed: `gemini/gemini-embedding-001`) |
+| Live probe load ramp (2026-12-21) | cold start **20546.54 ms**; steady p50 **3121.42 ms**, p95 **15062.72 ms**, p99 **22730.67 ms**; stream TTFT p50 **4008.78 ms**, p95 **6905.27 ms**, errors **0** (n=12) | `docs/metrics/loadtest_2026-12-21.json` (traffic_source=`probe`) |
 <!-- METRICS:END -->
+
+> **Live calibration takeaway:** Migrating from hash embeddings to 768-dim `gemini-embedding-001` shifted baseline cosine similarities upward; running our automated threshold sweep caught the gap and retuned `AIPLATFORM_RETRIEVAL_MIN_SCORE` from `0.30` → `0.60`, lifting restricted & unanswerable refusal from `0%` → `100%` while achieving **`recall@5 = 1.00`**, **`MRR@5 = 0.977`**, and cutting false refusals from `30%` → `2%`.
 
 ---
 
